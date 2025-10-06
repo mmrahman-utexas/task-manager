@@ -47,3 +47,7 @@ def exec_commit(sql, args={}):
     conn.commit()
     conn.close()
     return result
+
+def maybe(val, name : str) -> str:
+    """Returns \'DEFAULT\' if val is None, otherwise returns \'%([name])s\'"""
+    return 'DEFAULT' if val is None else f'%({name})s'

@@ -1,0 +1,24 @@
+image:
+  name: kalrabb/docker-344-v2025:latest
+
+services:
+  - postgres:17
+
+variables:
+  POSTGRES_DB: swen610
+  POSTGRES_USER: swen610
+  POSTGRES_PASSWORD: whowatchesthewatchmen
+  PYTHON_RUN: python3
+
+before_script:
+  - pip install -r requirements.txt
+  - cp config/gitlab-credentials.yml config/db.yml
+  - $PYTHON_RUN --version
+  - $PYTHON_RUN -m uvicorn src.server:app --host 0.0.0.0 --port 5000 &
+  - sleep 3
+
+testrunner:
+  script:
+    - $PYTHON_RUN -m unittest -v # run the unit tests; -v prints the test being run
+
+  stage: test

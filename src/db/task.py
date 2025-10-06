@@ -81,6 +81,9 @@ def create_task(created_by,title,list_id,
         assigned_to (str, optional): the username of the assignee. Defaults to None.
         id (int, optional): the id of the new task. Defaults to None.
         tags (list, optional): the list of tag ids to add to the new task. Defaults to None
+
+    Returns:
+        int: the id of the new task
     """
     sql = \
         'INSERT INTO tasks(id,title,description,list_id,status,assigned_to,'\
@@ -88,7 +91,8 @@ def create_task(created_by,title,list_id,
        f'VALUES({maybe(id,'id')},%(title)s,{maybe(description,'description')}'\
        f',{maybe(list_id,'list_id')},{maybe(status,'status')},'\
        f'{maybe(assigned_to,'assigned_to')},%(created_by)s,{maybe(created_at,'created_at')},'\
-       f'{maybe(priority,'priority')},{maybe(due_date,'due_date')})'
+       f'{maybe(priority,'priority')},{maybe(due_date,'due_date')})\n'\
+        'RETURNING id'
     
     # TODO add tags
 
@@ -105,7 +109,16 @@ def create_task(created_by,title,list_id,
         'due_date' : due_date
     }
 
-    exec_commit(sql,dct)
+    conn = connect()
+    cur = conn.cursor()
+
+    cur.execute(sql,dct)
+    tid, = cur.fetchone() # this gets the id from the insert (the RETURNING clause)
+
+    conn.commit()
+    conn.close()
+
+    return tid
 
 #endregion
 
@@ -119,10 +132,14 @@ def create_tasklist(created_by, name, group_id = None, id = None):
         name (str): the name of the task list
         group_id (int, optional): the id of the group this list belongs to. Defaults to None.
         id (int, optional): the id of the new task list. Defaults to None.
+
+    Returns:
+        int: the id of the new task list
     """
     sql = \
         'INSERT INTO lists(id,created_by,name,group_id) \n'\
-       f'VALUES({maybe(id,'id')},%(created_by)s,%(name)s,{maybe(group_id,'group_id')})'
+       f'VALUES({maybe(id,'id')},%(created_by)s,%(name)s,{maybe(group_id,'group_id')})\n'\
+        'RETURNING id'
     
     dct = {
         'id' : id,
@@ -131,6 +148,15 @@ def create_tasklist(created_by, name, group_id = None, id = None):
         'group_id' : group_id
     }
 
-    exec_commit(sql,dct)
+    conn = connect()
+    cur = conn.cursor()
+
+    cur.execute(sql,dct)
+    lid, = cur.fetchone() # this gets the id from the insert (the RETURNING clause)
+
+    conn.commit()
+    conn.close()
+
+    return lid
 
 #endregion

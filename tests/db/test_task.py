@@ -55,7 +55,28 @@ class TestTask(unittest.TestCase):
     #region testing tasks
     def test_create_task(self):
         """Create new tasks"""
-        create_task('John Doe','Task1')
+        lid = create_tasklist('John Doe','List A')
+        tid = create_task('John Doe','Task1',lid)
+        self.assertEqual(type(tid),int,"returning task id")
+
+        result = exec_get_all('SELECT id,title,description,list_id,status,'\
+                              'assigned_to,created_by,priority,due_date FROM tasks'
+                             ) # omitting created_at from results
+        self.assertEqual([(
+            tid,'Task1',None,lid,'pending',None,'John Doe',None,None
+        )], result, "create a new task")
+
+        tid = create_task('Jane Doe','Task2',lid,'This is a task description','med',
+                          'in progress',datetime.datetime(2025,1,1,12,0,0),
+                          datetime.datetime(2025,7,1,12,30,0),'John Doe',5)
+        result = exec_get_all('SELECT * FROM tasks WHERE id = 5')
+        self.assertEqual([(5,'Task2','This is a task description',lid,
+                           'in progress','John Doe','Jane Doe',
+                           datetime.datetime(2025,1,1,12,0,0),'med',
+                           datetime.datetime(2025,7,1,12,30,0))], result,
+                           "create a new task with additional arguments")
+
+
     
     #endregion
 

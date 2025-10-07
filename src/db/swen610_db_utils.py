@@ -51,3 +51,30 @@ def exec_commit(sql, args={}):
 def maybe(val, name : str) -> str:
     """Returns \'DEFAULT\' if val is None, otherwise returns \'%([name])s\'"""
     return 'DEFAULT' if val is None else f'%({name})s'
+
+def make_update_sql(dct : dict, table : str, pk : str) -> str:
+    """
+    Helper function that generates a sql query that includes all non-null values in dct.
+    
+    If there are no non-null values in dct, then this throws an assertion error.
+
+    <b>This uses string concatenation, not for use with user input</b>
+
+    Args:
+        dct (dict): dictionary of column_name : new_value. Must contain at least one non-null value
+        table (str): the table name to update
+        pk (str): primary key on which to update
+
+    Returns:
+        str: the sql query (UPDATE [table] SET ... WHERE [key] = %([key])s)
+    """
+    sql = f'UPDATE {table} SET'
+    for k,v in dct.items():
+        if v is not None:
+            sql += f'\n{k} = %({k})s,'
+    assert sql[-1] == ',', "no valid arguments passed into update function"
+    sql = sql[:-1] # get rid of the trailing comma
+    
+    sql += f'\nWHERE {k} = %({k})s'
+
+    return sql

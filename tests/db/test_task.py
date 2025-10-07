@@ -147,6 +147,21 @@ class TestTask(unittest.TestCase):
         tid = create_task('John Doe','Task3',lid,tags = tags)
         result = exec_get_all('SELECT * FROM tagging')
         self.assertEqual([(tid,tags[0]),(tid,tags[1]),(tid,tags[2])], result, "adding tags to task")
+
+
+    def test_get_tasks(self):
+        """Get tasks"""
+        pass
+
+
+    def test_update_tasks(self):
+        """Update tasks"""
+        pass
+
+
+    def test_delete_tasks(self):
+        """Delete tasks"""
+        pass
     
     #endregion
 
@@ -158,6 +173,30 @@ class TestTask(unittest.TestCase):
 
         result = exec_get_all('SELECT * FROM lists')
         self.assertEqual([(lid,'John Doe','List A',None)],result,"create a new task list")
+
+
+    def test_get_tasklists(self):
+        """Get task lists"""
+        lids = [
+            create_tasklist('John Doe','List A'),
+            create_tasklist('Jane Doe','List B'),
+            create_tasklist('Jane Doe','List C')
+        ]
+        result = get_all_tasklists()
+        self.assertEqual(3,len(result),"get all task lists")
+
+        result = get_tasklist(lids[0])
+        self.assertEqual(len(result),1,"get a specific task list")
+
+
+    def test_update_tasklists(self):
+        """Update task lists"""
+        pass
+
+
+    def test_delete_tasklists(self):
+        """Delete task lists"""
+        pass
 
     #endregion
 
@@ -175,6 +214,30 @@ class TestTask(unittest.TestCase):
         add_members(gid, ['John Doe'])
         result = exec_get_all('SELECT * FROM rosters')
         self.assertEqual([('John Doe',gid,False)],result,"add a member to a user group")
+
+    
+    def test_get_groups(self):
+        """Get user groups"""
+        gids = [
+            create_group('SWEN-610'),
+            create_group('SWEN-601'),
+            create_group('SWEN-746')
+        ]
+        result = get_all_groups()
+        self.assertEqual(3,len(result),"get all user groups")
+
+        result = get_group(gids[0])
+        self.assertEqual(len(result),1,"get a specific user group")
+
+
+    def test_update_groups(self):
+        """Update user groups"""
+        pass
+
+
+    def test_delete_user_groups(self):
+        """Delete user groups"""
+        pass
 
     #endregion
 
@@ -202,6 +265,21 @@ class TestTask(unittest.TestCase):
         add_tags(tid,tags[1:])
         result = exec_get_all('SELECT * FROM tagging')
         self.assertEqual([(tid,tags[0]),(tid,tags[1]),(tid,tags[2])], result, "add multiple tags to a task")
+
+
+    def test_get_tags(self):
+        """Get tags"""
+        pass
+
+
+    def test_update_tags(self):
+        """Update tags"""
+        pass
+
+
+    def test_delete_tags(self):
+        """Delete tags"""
+        pass
 
     #endregion
 

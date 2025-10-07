@@ -28,8 +28,10 @@ def rebuild_tables():
 
 #region users
 def create_user(username : str, password_hash : str, 
-                email : str = None, created_at : datetime.datetime = None, 
-                role : str = 'user', suspended : bool = False, 
+                email : str = None, 
+                created_at : datetime.datetime = None, 
+                role : str = 'user', 
+                suspended : bool = False, 
                 suspend_expire : datetime.datetime = None) -> None:
     """
     Creates a new user
@@ -65,9 +67,11 @@ def create_user(username : str, password_hash : str,
 def get_all_users() -> list:
     """
     Get all users
+    
+    <i>Restricted Access</i>: Client must be admin
 
     Returns:
-        list: (username,email,created_at,role,suspended,suspend_expire)
+        list: [(username,email,created_at,role,suspended,suspend_expire),...]
     """
     sql = 'SELECT username,email,created_at,role,suspended,suspend_expire FROM users'
     result = exec_get_all(sql)
@@ -90,11 +94,17 @@ def get_user(username : str) -> tuple:
     return result
 
 
-def update_user(username : str, *,
-                email : str = None, created_at : datetime.datetime = None, 
-                role : str = None, suspended : bool = None, 
+def update_user(username : str,
+                email : str = None, 
+                created_at : datetime.datetime = None, 
+                role : str = None, 
+                suspended : bool = None, 
                 suspend_expire : datetime.datetime = None) -> None:
-    """Updates a user"""
+    """
+    Updates a user
+    
+    <i>Restricted Access</i>: Client must be admin
+    """
     dct = {
         'username' : username,
         'email' : email,
@@ -104,20 +114,17 @@ def update_user(username : str, *,
         'suspend_expire' : suspend_expire,
     }
 
-    sql = 'UPDATE users SET'
-    for k,v in dct.items():
-        if v is not None:
-            sql += f'\n{k} = %({k})s,'
-    assert sql[-1] == ',', "no valid arguments passed into update_user"
-    
-    sql = sql[:-1] # get rid of the trailing comma
-    sql += '\nWHERE username = %(username)s'
+    sql = make_update_sql(dct,'users','username')
 
     exec_commit(sql,dct)
-    
+
 
 def delete_user(username : str) -> None:
-    """Deletes a user"""
+    """
+    Deletes a user
+    
+    <i>Restricted Access</i>: Client must be admin
+    """
     sql = 'DELETE FROM users WHERE username = %(username)s'
     exec_commit(sql,{'username' : username})
 
@@ -125,10 +132,14 @@ def delete_user(username : str) -> None:
 
 #region tasks
 def create_task(created_by : str, title : str, list_id : int,
-                description : str = None, priority : str = None,
-                status : str = None, created_at : datetime.datetime = None, 
-                due_date : datetime.datetime = None,assigned_to : str = None,
-                id : int = None, tags : list = []) -> int:
+                description : str = None, 
+                priority : str = None,
+                status : str = None, 
+                created_at : datetime.datetime = None, 
+                due_date : datetime.datetime = None,
+                assigned_to : str = None,
+                id : int = None, 
+                tags : list = []) -> int:
     """
     Create a new task
 
@@ -187,21 +198,73 @@ def create_task(created_by : str, title : str, list_id : int,
 
 
 def get_all_tasks() -> list: 
-    """Get all task lists"""
+    """
+    Get all tasks
+    
+    <i>Restricted Access</i>: Client must be admin
+
+    Returns:
+        list: [(id,title,description,list_id,status,assigned_to,
+                created_by,created_at,priority,due_date),...]
+    """
     sql = 'SELECT * FROM tasks'
     result = exec_get_all(sql)
     return result
 
 
 def get_task(task_id : int) -> tuple:
-    """Get a specific task list"""
+    """
+    Get a specific task
+
+    Args:
+        task_id (int): the task id
+
+    Returns:
+        list: [(id,title,description,list_id,status,assigned_to,
+                created_by,created_at,priority,due_date),...]
+    """
     sql = 'SELECT * FROM tasks WHERE id = %(task_id)s'
     result = exec_get_one(sql, {'task_id' : task_id})
     return result
 
 
+def update_task(task_id : int, 
+                title : str = None, 
+                list_id : int = None,
+                description : str = None, 
+                priority : str = None,
+                status : str = None, 
+                created_at : datetime.datetime = None, 
+                due_date : datetime.datetime = None, 
+                assigned_to : str = None,
+                created_by : str = None, 
+                tags : list = None) -> int:
+    """Updates a task"""
+    dct = {
+        'id' : task_id,
+        'title' : title,
+        'description' : description,
+        'list_id' : list_id,
+        'status' : status,
+        'assigned_to' : assigned_to,
+        'created_by' : created_by,
+        'created_at' : created_at,
+        'priority' : priority,
+        'due_date' : due_date
+    }
+
+    sql = make_update_sql(dct,'tasks','id')
+
+    exec_commit(sql,dct)
+
+    if tags is not None:
+        # Delete all other tags
+        exec_commit('DELETE FROM tagging WHERE task_id = %(id)s',{'id':task_id})
+        add_tags(tags)
+
+
 def delete_task(task_id : int) -> None:
-    """Delete a task list form the database"""
+    """Delete a task form the database"""
     sql = 'DELETE FROM tasks WHERE id = %(task_id)s'
     exec_commit(sql,{'task_id' : task_id})
 
@@ -209,7 +272,8 @@ def delete_task(task_id : int) -> None:
 
 #region lists
 def create_tasklist(created_by : str, name : str, 
-                    group_id : int = None, id : int = None) -> int:
+                    group_id : int = None,
+                    id : int = None) -> int:
     """
     Create a new task list
 
@@ -247,17 +311,46 @@ def create_tasklist(created_by : str, name : str,
 
 
 def get_all_tasklists() -> list: 
-    """Get all task lists"""
+    """
+    Get all task lists
+    
+    <i>Restricted Access</i>: Client must be admin
+    
+    Returns:
+        list: [(id,created_by,name,group_id),...]
+    """
     sql = 'SELECT * FROM lists'
     result = exec_get_all(sql)
     return result
 
 
 def get_tasklist(list_id : int) -> tuple:
-    """Get a specific task list"""
+    """
+    Get a specific task list
+    
+    Returns:
+        tuple: (id,created_by,name,group_id)
+    """
     sql = 'SELECT * FROM lists WHERE id = %(list_id)s'
     result = exec_get_one(sql, {'list_id' : list_id})
     return result
+
+
+def update_tasklist(list_id : int,
+                    created_by : str = None,
+                    name : str = None,
+                    group_id : int = None):
+    """Updates a task list"""
+    dct = {
+        'id' : list_id,
+        'created_by' : created_by,
+        'name' : name,
+        'group_id' : group_id
+    }
+
+    sql = make_update_sql(dct,'lists','id')
+
+    exec_commit(sql,dct)
 
 
 def delete_tasklist(list_id : int) -> None:
@@ -326,12 +419,64 @@ def add_tags(task_id : int, tag_ids : list) -> None:
     for tag_id in tag_ids:
         add_tag(task_id,tag_id)
 
+
+def get_all_tags() -> list:
+    """
+    Get all tags
+
+    Returns:
+        list: [(id,name,color),...]
+    """
+    sql = 'SELECT * FROM tags'
+    result = exec_get_all(sql)
+    return result
+
+
+def get_tag(tag_id : int) -> tuple:
+    """
+    Get a specific tag
+
+    Args:
+        tag_id (int): the tag id
+
+    Returns:
+        tuple: (id,name,color)
+    """
+    sql = 'SELECT * FROM tags WHERE id = %(tag_is)s'
+    result = exec_get_one(sql,{'tag_id' : tag_id})
+    return result
+
+
+def update_tag(tag_id : int,
+               name : str = None,
+               color : str = None):
+    """Updates a tag"""
+    
+    dct = {
+        'id' : tag_id,
+        'name' : name,
+        'color' : color
+    }
+
+    sql = make_update_sql(dct,'tags','id')
+
+    exec_commit(sql,dct)
+
+
+def delete_tag(tag_id : int) -> None:
+    """Delete a tag"""
+    sql = 'DELETE FROM tags WHERE id = %(tag_id)s'
+    exec_commit(sql,{'tag_id' : tag_id})
+
+
 #endregion
 
 #region groups
 def create_group(name : str, id : int = None, members : list = []) -> int:
     """
     Create a new user group
+    
+    <i>Restricted Access</i>: Client must be admin
 
     Args:
         name (str): the group name
@@ -366,6 +511,8 @@ def create_group(name : str, id : int = None, members : list = []) -> int:
 def add_members(group_id : int, members : list) -> None:
     """
     Add members to the user group
+    
+    <i>Restricted Access</i>: Client must be admin
 
     Args:
         group_id (int): the group id
@@ -380,5 +527,62 @@ def add_members(group_id : int, members : list) -> None:
     
     conn.commit()
     conn.close()
+
+
+def get_all_groups() -> list:
+    """
+    Get all user groups
+    
+    <i>Restricted Access</i>: Client must be admin
+
+    Returns:
+        list: [(id,name),...]
+    """
+    sql = 'SELECT * FROM groups'
+    result = exec_get_all(sql)
+    return result
+
+
+def get_group(group_id : int) -> tuple:
+    """
+    Get a specific user group
+    
+    <i>Restricted Access</i>: Client must be admin or a member
+
+    Args:
+        group_id (int): the group id
+
+    Returns:
+        tuple: (id,name)
+    """
+    sql = 'SELECT * FROM groups WHERE id = %(group_id)s'
+    result = exec_get_one(sql,{'group_id' : group_id})
+    return result
+
+
+def update_group(group_id : int, name = None) -> None:
+    """
+    Updates a user group
+    
+    <i>Restricted Access</i>: Client must be admin
+    """
+    dct = {
+        'id' : group_id,
+        'name' : name,
+    }
+
+    sql = make_update_sql(dct,'groups','id')
+
+    exec_commit(sql,dct)
+
+
+def delete_group(group_id : int) -> None:
+    """
+    Delete a user group from the database
+    
+    <i>Restricted Access</i>: Client must be admin
+    """
+    sql = 'DELETE FROM groups WHERE id = %(group_id)s'
+    exec_commit(sql,{'group_id' : group_id})
 
 #endregion

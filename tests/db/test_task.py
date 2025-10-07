@@ -50,6 +50,40 @@ class TestTask(unittest.TestCase):
                            datetime.datetime(2026,6,15,12,0,0))],result,
                             "create a new user with additional arguments")
         
+
+    def test_delete_user(self):
+        """Delete a user"""
+        delete_user('John Doe')
+        result, = exec_get_one('SELECT COUNT(*) FROM users')
+        self.assertEqual(1,result,"delete a user from the database")
+
+        # Delete user when there is associated data
+        lid = create_tasklist('Jane Doe','Jane\'s task list')
+        gid = create_group('Jane\'s group')
+        tid = create_task('Jane Doe', 'Jane\'s task', lid)
+        tagid = create_tag('Jane\'s tag')
+        add_members(gid, ['Jane Doe'])
+        add_tag(tid,tagid)
+        delete_user('Jane Doe')
+
+        result, = exec_get_one('SELECT COUNT(*) FROM users')
+        self.assertEqual(0,result,"delete last user from the database")
+
+        result = exec_get_all('SELECT id,created_by FROM lists')
+        self.assertEqual([(lid,None)], result, "remove user from lists")
+
+        result = exec_get_all('SELECT id,created_by FROM tasks')
+        self.assertEqual([(tid,None)], result, "remove user from tasks")
+
+        result = exec_get_all('SELECT * FROM rosters')
+        self.assertEqual([], result, "remove user from rosters")
+        
+        result, = exec_get_one('SELECT COUNT(*) FROM tags')
+        self.assertEqual(1,result,"don\'t delete from tags")
+
+        result, = exec_get_one('SELECT COUNT(*) FROM tagging')
+        self.assertEqual(1,result,"don\t delete from tagging")
+
     #endregion
 
     #region testing tasks

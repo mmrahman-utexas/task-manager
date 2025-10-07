@@ -61,6 +61,27 @@ def create_user(username : str, password_hash : str,
     }
     exec_commit(sql,dct)
 
+
+def get_all_users() -> list:
+    """Get all active users"""
+    sql = 'SELECT username,email,created_at,role,suspended,suspend_expire'
+    result = exec_get_all(sql)
+    return result
+
+
+def get_user(username : str) -> tuple:
+    """Get a specific user"""
+    sql = 'SELECT username,email,created_at,role,suspended,suspend_expire \n'\
+          'WHERE username = %(username)s'
+    result = exec_get_one(sql,{'username' : username})
+    return result
+
+
+def delete_user(username : str) -> None:
+    """Deletes a user"""
+    sql = 'DELETE FROM users WHERE username = %(username)s'
+    exec_commit(sql,{'username' : username})
+
 #endregion
 
 #region tasks

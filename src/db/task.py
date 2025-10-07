@@ -191,8 +191,7 @@ def create_task(created_by : str, title : str, list_id : int,
     conn.close()
     
     # add tags
-    for tag in tags:
-        add_tag(tid,tag)
+    add_tags(tid,tags)
 
     return tid
 
@@ -228,6 +227,23 @@ def get_task(task_id : int) -> tuple:
     return result
 
 
+def get_tasks_in_list(list_id : int) -> list:
+    """
+    Gets all tasks in a task list
+
+    Args:
+        list_id (int): the task list id
+
+    Returns:
+        list: [(id,title,description,list_id,status,assigned_to,
+                created_by,created_at,priority,due_date),...]
+    """
+    sql = 'SELECT * FROM tasks WHERE list_id = %(list_id)s'
+    result = exec_get_all(sql, {'list_id' : list_id})
+    return result
+
+
+
 def update_task(task_id : int, 
                 title : str = None, 
                 list_id : int = None,
@@ -260,7 +276,7 @@ def update_task(task_id : int,
     if tags is not None:
         # Delete all other tags
         exec_commit('DELETE FROM tagging WHERE task_id = %(id)s',{'id':task_id})
-        add_tags(tags)
+        add_tags(task_id,tags)
 
 
 def delete_task(task_id : int) -> None:

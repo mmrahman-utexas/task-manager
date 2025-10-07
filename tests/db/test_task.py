@@ -140,10 +140,11 @@ class TestTask(unittest.TestCase):
                            "create a new task with additional arguments")
         
 
-        tags = []
-        for tag in ['class A','class B', 'class C']:
-            tagid = create_tag(tag)
-            tags.append(tagid)
+        tags = [
+            create_tag('homework'),
+            create_tag('projects'),
+            create_tag('personal')
+        ]
         tid = create_task('John Doe','Task3',lid,tags = tags)
         result = exec_get_all('SELECT * FROM tagging')
         self.assertEqual([(tid,tags[0]),(tid,tags[1]),(tid,tags[2])], result, "adding tags to task")
@@ -151,18 +152,92 @@ class TestTask(unittest.TestCase):
 
     def test_get_tasks(self):
         """Get tasks"""
-        pass
+        lid = create_tasklist('John Doe', 'List A')
+        tids = [
+            create_task('Jane Doe', 'Task 1', lid),
+            create_task('Jane Doe', 'Task 2', lid),
+            create_task('Jane Doe', 'Task 3', lid)
+        ]
+
+        result = get_all_tasks()
+        self.assertEqual(len(result),3,"get all tasks")
+
+        result = list(get_task(tids[0])) # Casting to a list so I don't have to write out 10 different columns
+        self.assertEqual([tids[0],'Task 1'],result[:2],"get a specific task")
+
+        lid2 = create_tasklist('Jane Doe', 'List B')
+        tid = create_task('John Doe','Task 4', lid2)
+        result = get_tasks_in_list(lid)
+        self.assertEqual(len(result),3,"get multiple tasks in a list")
+        result = get_tasks_in_list(lid2)
+        self.assertEqual(len(result),1,"get tasks in a different list")
 
 
     def test_update_tasks(self):
         """Update tasks"""
-        pass
+        lid = create_tasklist('John Doe','List A')
+        tid = create_task('John Doe','Task 1',lid)
+        lid = create_tasklist('Jane Doe','List B')
+        update_task(
+            task_id = tid,
+            title = 'Task 2',
+            list_id = lid,
+            description = 'This is a task description',
+            priority = 'med',
+            status = 'in progress',
+            created_at = datetime.datetime(2025,1,1,12,0,0),
+            due_date = datetime.datetime(2025,7,1,12,30,0),
+            assigned_to = 'John Doe',
+            created_by = 'Jane Doe'
+        )
+        result = get_task(tid)
+        self.assertEqual((tid,'Task 2','This is a task description',lid,
+                          'in progress','John Doe','Jane Doe',
+                          datetime.datetime(2025,1,1,12,0,0),'med',
+                          datetime.datetime(2025,7,1,12,30,0)), result,
+                          "update a task with arguments")
+        
+        tid = create_task('Jane Doe','Task 3',lid,tags=[create_tag('inbox')])
+        tags = [
+            create_tag('homework'),
+            create_tag('projects'),
+            create_tag('personal')
+        ]
+        update_task(tid,tags = tags)
+        result, = exec_get_one(f'SELECT COUNT(*) FROM tagging WHERE task_id = {tid}')
+        self.assertEqual(result,3,"update tags via update")
 
 
     def test_delete_tasks(self):
         """Delete tasks"""
-        pass
-    
+        lid = create_tasklist('John Doe','List A')
+        tags = [
+            create_tag('homework'),
+            create_tag('projects'),
+            create_tag('personal')
+        ]
+        tids = [
+            create_task('Jane Doe', 'Task 1', lid, tags=tags, assigned_to='John Doe'),
+            create_task('Jane Doe', 'Task 2', lid),
+            create_task('Jane Doe', 'Task 3', lid)
+        ]
+        delete_task(tids[0])
+
+        result, = exec_get_one('SELECT COUNT(*) FROM tasks')
+        self.assertEqual(result,2,"delete a task from tasks")
+
+        result, = exec_get_one('SELECT COUNT(*) FROM users')
+        self.assertEqual(result,2,"don\'t delete from users")
+
+        result, = exec_get_one('SELECT COUNT(*) FROM lists')
+        self.assertEqual(result,1,"don\'t delete from lists")
+
+        result, = exec_get_one('SELECT COUNT(*) FROM tagging')
+        self.assertEqual(result,0,"delete a task from tagging")
+
+        result, = exec_get_one('SELECT COUNT(*) FROM tags')
+        self.assertEqual(result,3,"don\'t delete from tags")
+        
     #endregion
 
     #region testing tasklists

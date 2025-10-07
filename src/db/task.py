@@ -114,9 +114,7 @@ def update_user(username : str, *,
     sql += '\nWHERE username = %(username)s'
 
     exec_commit(sql,dct)
-
-
-
+    
 
 def delete_user(username : str) -> None:
     """Deletes a user"""

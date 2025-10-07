@@ -57,13 +57,13 @@ CREATE TABLE sessions (
 
 -- This table may be unnecessary but I put it here for the future
 CREATE TABLE profiles (
-  username          VARCHAR(40) REFERENCES users PRIMARY KEY,
+  username          VARCHAR(40) REFERENCES users ON DELETE CASCADE PRIMARY KEY,
   avatar            TEXT        DEFAULT 'avatar.jpg', 
   background_color  CHAR(7)     DEFAULT '#0000FF'
 );
 
 CREATE TABLE stats (
-  username        VARCHAR(40) REFERENCES users PRIMARY KEY,
+  username        VARCHAR(40) REFERENCES users ON DELETE CASCADE PRIMARY KEY,
   tasks_completed INT         DEFAULT 0,
   days_logged_in  INT         DEFAULT 0
 );
@@ -77,7 +77,7 @@ CREATE TABLE lists (
   id          SERIAL      PRIMARY KEY,
   created_by  VARCHAR(40) REFERENCES users ON DELETE SET NULL,
   name        VARCHAR(40) NOT NULL,
-  group_id    INT         REFERENCES groups
+  group_id    INT         REFERENCES groups ON DELETE SET NULL
 );
 
 CREATE TABLE tags (

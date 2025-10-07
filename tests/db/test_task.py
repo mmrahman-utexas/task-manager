@@ -186,7 +186,7 @@ class TestTask(unittest.TestCase):
         self.assertEqual(3,len(result),"get all task lists")
 
         result = get_tasklist(lids[0])
-        self.assertEqual(len(result),1,"get a specific task list")
+        self.assertEqual((lids[0],'John Doe','List A',None),result,"get a specific task list")
 
 
     def test_update_tasklists(self):
@@ -227,7 +227,7 @@ class TestTask(unittest.TestCase):
         self.assertEqual(3,len(result),"get all user groups")
 
         result = get_group(gids[0])
-        self.assertEqual(len(result),1,"get a specific user group")
+        self.assertEqual((gids[0],'SWEN-610'),result,"get a specific user group")
 
 
     def test_update_groups(self):

@@ -75,6 +75,6 @@ def make_update_sql(dct : dict, table : str, pk : str) -> str:
     assert sql[-1] == ',', "no valid arguments passed into update function"
     sql = sql[:-1] # get rid of the trailing comma
     
-    sql += f'\nWHERE {k} = %({k})s'
+    sql += f'\nWHERE {pk} = %({pk})s'
 
     return sql

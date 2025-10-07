@@ -215,10 +215,11 @@ def get_all_tasks() -> list:
 
     Returns:
         list: [(id,title,description,list_id,status,assigned_to,
-                created_by,created_at,priority,due_date),...]
+                created_by,created_at,priority,due_date,[tag1,tag2,...]),...]
     """
     sql = 'SELECT * FROM tasks'
     result = exec_get_all(sql)
+    add_tags_to_tasks(result)
     return result
 
 
@@ -230,11 +231,12 @@ def get_task(task_id : int) -> tuple:
         task_id (int): the task id
 
     Returns:
-        list: [(id,title,description,list_id,status,assigned_to,
-                created_by,created_at,priority,due_date),...]
+        list: (id,title,description,list_id,status,assigned_to,
+               created_by,created_at,priority,due_date,[tag1,tag2,...])
     """
     sql = 'SELECT * FROM tasks WHERE id = %(task_id)s'
     result = exec_get_one(sql, {'task_id' : task_id})
+    result = add_tags_to_task(result)
     return result
 
 
@@ -251,6 +253,7 @@ def get_tasks_in_list(list_id : int) -> list:
     """
     sql = 'SELECT * FROM tasks WHERE list_id = %(list_id)s'
     result = exec_get_all(sql, {'list_id' : list_id})
+    add_tags_to_tasks(result)
     return result
 
 
@@ -481,6 +484,24 @@ def get_tag(tag_id : int) -> tuple:
     return result
 
 
+def get_tags_on_task(task_id : int) -> list:
+    """
+    Get all tags on a task
+
+    Args:
+        task_id (int): the task id
+
+    Returns:
+        list: [(id,name,color),...]
+    """
+    sql = \
+        'SELECT tags.* FROM tags \n'\
+        'RIGHT JOIN tagging ON tagging.tag_id = tags.id \n'\
+        'WHERE tagging.task_id = %(task_id)s'
+    result = exec_get_all(sql,{'task_id' : task_id})
+    return result
+
+
 def update_tag(tag_id : int,
                name : str = None,
                color : str = None):
@@ -661,6 +682,46 @@ def get_all_visible_tasks(username : str) -> list:
     result = exec_get_all(sql, {'username' : username})
     return result
 
+###########################################################################
+#endregion
+###########################################################################
+
+###########################################################################
+#region utility functions
+###########################################################################
+def add_tags_to_tasks(lst : list) -> None:
+    """
+    Adds the list of tag ids to each task tuple in the list
+
+    Args:
+        lst (list): a list of task tuples
+    """
+    for task in lst:
+        task = add_tags_to_task(task)
+
+
+def add_tags_to_task(tup : tuple) -> tuple:
+    """
+    Adds the list of tag ids to the tuple
+
+    Args:
+        tup (tuple): the task tuple
+
+    Returns:
+        tuple: (id,...,[tag1,tag2,...])
+    """
+    # Get tags
+    tags = get_tags_on_task(tup[0])
+
+    # Pull out tag ids (if they are there)
+    tags = [list(row) for row in zip(*tags)][0] if len(tags) > 0 else []
+
+    # Append tags
+    tup = list(tup)
+    tup.append(tags)
+    tup = tuple(tup)
+
+    return tup
 
 ###########################################################################
 #endregion

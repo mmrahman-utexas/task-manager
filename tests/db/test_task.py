@@ -193,6 +193,15 @@ class TestTask(unittest.TestCase):
         result = get_tasks_in_list(lid2)
         self.assertEqual(len(result),1,"get tasks in a different list")
 
+        tags = [
+            create_tag('homework'),
+            create_tag('projects'),
+            create_tag('personal')
+        ]
+        tid = create_task('John Doe','Task 4',lid,tags = tags)
+        result = get_task(tid)
+        self.assertEqual((tid,tags),(result[0],result[10]),"get a task with tags")
+
 
     def test_update_tasks(self):
         """Update tasks"""

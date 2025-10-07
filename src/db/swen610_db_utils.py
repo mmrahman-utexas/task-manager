@@ -65,7 +65,7 @@ def make_update_sql(dct : dict, table : str, pk : str) -> str:
     <b>This uses string concatenation, not for use with user input</b>
 
     Args:
-        dct (dict): dictionary of column_name \: new_value. 
+        dct (dict): dictionary of column_name = new_value. 
                     Must contain at least one non-null value
         table (str): the table name to update
         pk (str): primary key on which to update

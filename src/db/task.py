@@ -1,5 +1,6 @@
 from src.db.swen610_db_utils import *
 import os
+import datetime
 
 #region tables
 def rebuild_tables():
@@ -16,7 +17,7 @@ def rebuild_tables():
     cur.execute(drop_sql)
 
     # Write from src/db/schema.sql
-    full_path = os.path.join(os.path.dirname(__file__), f'../../src/db/schema.sql')
+    full_path = os.path.join(os.path.dirname(__file__), '../../src/db/schema.sql')
     with open(full_path, 'r') as file:
         cur.execute(file.read())
     
@@ -26,9 +27,10 @@ def rebuild_tables():
 #endregion
 
 #region users
-def create_user(username, password_hash, 
-                email = None, created_at = None, role = 'user', 
-                suspended = False, suspend_expire = None):
+def create_user(username : str, password_hash : str, 
+                email : str = None, created_at : datetime.datetime = None, 
+                role : str = 'user', suspended : bool = False, 
+                suspend_expire : datetime.datetime = None) -> None:
     """
     Creates a new user
 
@@ -62,12 +64,13 @@ def create_user(username, password_hash,
 #endregion
 
 #region tasks
-def create_task(created_by,title,list_id,
-                description = None, priority = None,
-                status = None, created_at = None, due_date = None,
-                assigned_to = None, id = None, tags = None):
+def create_task(created_by : str, title : str, list_id : int,
+                description : str = None, priority : str = None,
+                status : str = None, created_at : datetime.datetime = None, 
+                due_date : datetime.datetime = None,assigned_to : str = None,
+                id : int = None, tags : list = []) -> int:
     """
-    Creates a new task
+    Create a new task
 
     Args:
         created_by (str): the username of the task creator
@@ -80,7 +83,7 @@ def create_task(created_by,title,list_id,
         due_date (datetime, optional): the due date. Defaults to None.
         assigned_to (str, optional): the username of the assignee. Defaults to None.
         id (int, optional): the id of the new task. Defaults to None.
-        tags (list, optional): the list of tag ids to add to the new task. Defaults to None
+        tags (list, optional): the list of tag ids to add to the new task. Defaults to []
 
     Returns:
         int: the id of the new task
@@ -93,8 +96,6 @@ def create_task(created_by,title,list_id,
        f'{maybe(assigned_to,'assigned_to')},%(created_by)s,{maybe(created_at,'created_at')},'\
        f'{maybe(priority,'priority')},{maybe(due_date,'due_date')})\n'\
         'RETURNING id'
-    
-    # TODO add tags
 
     dct = {
         'id' : id,
@@ -117,15 +118,20 @@ def create_task(created_by,title,list_id,
 
     conn.commit()
     conn.close()
+    
+    # add tags
+    for tag in tags:
+        add_tag(tid,tag)
 
     return tid
 
 #endregion
 
 #region lists
-def create_tasklist(created_by, name, group_id = None, id = None):
+def create_tasklist(created_by : str, name : str, 
+                    group_id : int = None, id : int = None) -> int:
     """
-    Creates a new task list
+    Create a new task list
 
     Args:
         created_by (str): the username of the creator
@@ -158,5 +164,121 @@ def create_tasklist(created_by, name, group_id = None, id = None):
     conn.close()
 
     return lid
+
+#endregion
+
+#region tags
+def create_tag(name : str, color : str = None, id : int = None) -> int:
+    """
+    Create a new tag
+
+    Args:
+        name (str): the name of the tag
+        color (str, optional): the hex code for the color of the tag. Defaults to None.
+        id (int, optional): the id for the tag
+
+    Returns:
+        int: the new tag id
+    """
+    sql = \
+        'INSERT INTO tags(id,name,color) \n'\
+       f'VALUES({maybe(id,'id')},%(name)s,{maybe(color,'color')}) \n'\
+        'RETURNING id'
+    
+    dct = {
+        'id' : id,
+        'name' : name,
+        'color' : color
+    }
+    
+    conn = connect()
+    cur = conn.cursor()
+    
+    cur.execute(sql,dct)
+    tagid, = cur.fetchone()
+
+    conn.commit()
+    conn.close()
+
+    return tagid
+
+
+def add_tag(task_id : int, tag_id : int) -> None:
+    """
+    Adds a tag to a task
+
+    Args:
+        task_id (int): the task to add a tag to
+        tag_id (int): the tag to add to a task
+    """
+    sql = 'INSERT INTO tagging(task_id,tag_id) VALUES(%(task_id)s,%(tag_id)s)'
+    exec_commit(sql,{'task_id' : task_id, 'tag_id' : tag_id})
+
+
+def add_tags(task_id : int, tag_ids : list) -> None:
+    """
+    Adds tags to a task
+
+    Args:
+        task_id (int): the task to add the tags to
+        tag_ids (list): the list of tag ids to add
+    """
+    for tag_id in tag_ids:
+        add_tag(task_id,tag_id)
+
+#endregion
+
+#region groups
+def create_group(name : str, id : int = None, members : list = []) -> int:
+    """
+    Create a new user group
+
+    Args:
+        name (str): the group name
+        id (int, optional): the id for the user group. Defaults to None.
+        members (list, optional): list of members to add to the group. Defaults to [].
+
+    Returns:
+        int: the id of the new user group
+    """
+    sql = \
+        f'INSERT INTO groups(id,name) VALUES({maybe(id,'id')},%(name)s) RETURNING id'
+    
+    dct = {
+        'name' : name, 
+        'id' : id
+    }
+
+    conn = connect()
+    cur = conn.cursor()
+
+    cur.execute(sql, dct)
+    gid, = cur.fetchone()
+
+    conn.commit()
+    conn.close()
+
+    add_members(gid,members)
+
+    return gid
+
+
+def add_members(group_id : int, members : list) -> None:
+    """
+    Add members to the user group
+
+    Args:
+        group_id (int): the group id
+        members (list): list of usernames to add to the group
+    """
+    conn = connect()
+    cur = conn.cursor()
+
+    for member in members:
+        sql = 'INSERT INTO rosters(username,group_id) VALUES(%(member)s,%(group_id)s)'
+        cur.execute(sql,{'member' : member, 'group_id' : group_id})
+    
+    conn.commit()
+    conn.close()
 
 #endregion

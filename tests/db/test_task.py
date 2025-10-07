@@ -66,6 +66,7 @@ class TestTask(unittest.TestCase):
             tid,'Task1',None,lid,'pending',None,'John Doe',None,None
         )], result, "create a new task")
 
+
         tid = create_task('Jane Doe','Task2',lid,'This is a task description','med',
                           'in progress',datetime.datetime(2025,1,1,12,0,0),
                           datetime.datetime(2025,7,1,12,30,0),'John Doe',5)
@@ -75,8 +76,15 @@ class TestTask(unittest.TestCase):
                            datetime.datetime(2025,1,1,12,0,0),'med',
                            datetime.datetime(2025,7,1,12,30,0))], result,
                            "create a new task with additional arguments")
+        
 
-
+        tags = []
+        for tag in ['class A','class B', 'class C']:
+            tagid = create_tag(tag)
+            tags.append(tagid)
+        tid = create_task('John Doe','Task3',lid,tags = tags)
+        result = exec_get_all('SELECT * FROM tagging')
+        self.assertEqual([(tid,tags[0]),(tid,tags[1]),(tid,tags[2])], result, "adding tags to task")
     
     #endregion
 
@@ -88,5 +96,51 @@ class TestTask(unittest.TestCase):
 
         result = exec_get_all('SELECT * FROM lists')
         self.assertEqual([(lid,'John Doe','List A',None)],result,"create a new task list")
+
+    #endregion
+
+    #region testing groups
+    def test_create_group(self):
+        """Create user groups"""
+        gid = create_group('SWEN-610')
+        result = exec_get_all('SELECT * FROM groups')
+        self.assertEqual([(gid,'SWEN-610')],result,"create a new user group")
+
+    
+    def test_add_members(self):
+        """Add users to user group"""
+        gid = create_group('SWEN-610')
+        add_members(gid, ['John Doe'])
+        result = exec_get_all('SELECT * FROM rosters')
+        self.assertEqual([('John Doe',gid,False)],result,"add a member to a user group")
+
+    #endregion
+
+    #region testing tags
+    def test_create_tags(self):
+        """Create new tags"""
+        tagid = create_tag('homework','#00FF00')
+        result = exec_get_all('SELECT * FROM tags')
+        self.assertEqual([(tagid,'homework','#00FF00')], result, "create a new tag")
+
+
+    def test_add_tag(self):
+        """Add tags to task"""
+        tags = [
+            create_tag('homework'),
+            create_tag('projects'),
+            create_tag('personal')
+        ]
+        lid = create_tasklist('John Doe','List A')
+        tid = create_task('Jane Doe','Task1',lid)
+        add_tag(tid,tags[0])
+        result = exec_get_all('SELECT * FROM tagging')
+        self.assertEqual([(tid,tags[0])],result,"add a tag to a task")
+
+        add_tags(tid,tags[1:])
+        result = exec_get_all('SELECT * FROM tagging')
+        self.assertEqual([(tid,tags[0]),(tid,tags[1]),(tid,tags[2])], result, "add multiple tags to a task")
+
+    #endregion
 
 

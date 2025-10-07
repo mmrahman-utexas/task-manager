@@ -678,7 +678,6 @@ def get_all_visible_tasks(username : str) -> list:
         'OR l.created_by = %(username)s '\
         'OR t.created_by = %(username)s \n'\
     'ORDER BY t.id'
-    print(sql)
     result = exec_get_all(sql, {'username' : username})
     return result
 
@@ -687,7 +686,7 @@ def get_all_visible_tasks(username : str) -> list:
 ###########################################################################
 
 ###########################################################################
-#region utility functions
+#region util functions
 ###########################################################################
 def add_tags_to_tasks(lst : list) -> None:
     """

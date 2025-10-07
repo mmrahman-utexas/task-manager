@@ -224,7 +224,7 @@ class TestTask(unittest.TestCase):
         self.assertEqual((tid,'Task 2','This is a task description',lid,
                           'in progress','John Doe','Jane Doe',
                           datetime.datetime(2025,1,1,12,0,0),'med',
-                          datetime.datetime(2025,7,1,12,30,0)), result,
+                          datetime.datetime(2025,7,1,12,30,0),[]), result,
                           "update a task with arguments")
         
         tid = create_task('Jane Doe','Task 3',lid,tags=[create_tag('inbox')])

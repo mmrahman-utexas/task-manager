@@ -17,7 +17,8 @@ def rebuild_tables():
     cur.execute(drop_sql)
 
     # Write from src/db/schema.sql
-    full_path = os.path.join(os.path.dirname(__file__), '../../src/db/schema.sql')
+    rel_path = 'src/db/schema.sql'
+    full_path = os.path.join(os.path.dirname(__file__), f'../../{rel_path}')
     with open(full_path, 'r') as file:
         cur.execute(file.read())
     
@@ -34,7 +35,7 @@ def create_user(username : str, password_hash : str,
                 suspended : bool = False, 
                 suspend_expire : datetime.datetime = None) -> None:
     """
-    Creates a new user
+    Create a new user
 
     Args:
         username (str): the unique username
@@ -101,7 +102,7 @@ def update_user(username : str,
                 suspended : bool = None, 
                 suspend_expire : datetime.datetime = None) -> None:
     """
-    Updates a user
+    Update a user
     
     <i>Restricted Access</i>: Client must be admin
     """
@@ -121,7 +122,7 @@ def update_user(username : str,
 
 def delete_user(username : str) -> None:
     """
-    Deletes a user
+    Delete a user
     
     <i>Restricted Access</i>: Client must be admin
     """
@@ -243,7 +244,6 @@ def get_tasks_in_list(list_id : int) -> list:
     return result
 
 
-
 def update_task(task_id : int, 
                 title : str = None, 
                 list_id : int = None,
@@ -255,7 +255,7 @@ def update_task(task_id : int,
                 assigned_to : str = None,
                 created_by : str = None, 
                 tags : list = None) -> int:
-    """Updates a task"""
+    """Update a task"""
     dct = {
         'id' : task_id,
         'title' : title,
@@ -356,7 +356,7 @@ def update_tasklist(list_id : int,
                     created_by : str = None,
                     name : str = None,
                     group_id : int = None):
-    """Updates a task list"""
+    """Update a task list"""
     dct = {
         'id' : list_id,
         'created_by' : created_by,
@@ -466,7 +466,7 @@ def get_tag(tag_id : int) -> tuple:
 def update_tag(tag_id : int,
                name : str = None,
                color : str = None):
-    """Updates a tag"""
+    """Update a tag"""
     
     dct = {
         'id' : tag_id,
@@ -483,7 +483,6 @@ def delete_tag(tag_id : int) -> None:
     """Delete a tag"""
     sql = 'DELETE FROM tags WHERE id = %(tag_id)s'
     exec_commit(sql,{'tag_id' : tag_id})
-
 
 #endregion
 
@@ -576,9 +575,9 @@ def get_group(group_id : int) -> tuple:
     return result
 
 
-def update_group(group_id : int, name = None) -> None:
+def update_group(group_id : int, name : str = None) -> None:
     """
-    Updates a user group
+    Update a user group
     
     <i>Restricted Access</i>: Client must be admin
     """

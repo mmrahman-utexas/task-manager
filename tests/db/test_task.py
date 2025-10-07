@@ -8,7 +8,9 @@ ph = argon2.PasswordHasher()
 
 class TestTask(unittest.TestCase):
 
+    #region unittest bookends
     def setUp(self):
+        """Rebuild tables and populate sample data"""
         rebuild_tables()
         # This lets us use 'John Doe' and 'Jane Doe' as users for any test
         # We can populate sample data later
@@ -17,12 +19,14 @@ class TestTask(unittest.TestCase):
 
     
     def tearDown(self):
+        """Drop tables and types"""
         drop_sql = \
         'DROP TABLE IF EXISTS groups,lists,profiles,rosters,stats,tags,'\
         'tasks,tagging,users,sessions CASCADE;'\
         'DROP TYPE IF EXISTS status,role,priority;'
         exec_commit(drop_sql)
-    
+
+    #endregion
 
     #region testing users
     def test_create_user(self):

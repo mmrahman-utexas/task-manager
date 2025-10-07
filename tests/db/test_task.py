@@ -8,7 +8,9 @@ ph = argon2.PasswordHasher()
 
 class TestTask(unittest.TestCase):
 
+    ###########################################################################
     #region unittest bookends
+    ###########################################################################
     def setUp(self):
         """Rebuild tables and populate sample data"""
         rebuild_tables()
@@ -26,9 +28,13 @@ class TestTask(unittest.TestCase):
         'DROP TYPE IF EXISTS status,role,priority;'
         exec_commit(drop_sql)
 
+    ###########################################################################
     #endregion
+    ###########################################################################
 
+    ###########################################################################
     #region testing users
+    ###########################################################################
     def test_create_user(self):
         """Create new users"""
         rebuild_tables()
@@ -82,6 +88,16 @@ class TestTask(unittest.TestCase):
                            datetime.datetime(2026,6,15,12,0,0))],result,
                             "update a user with arguments")
         
+        update_user(
+            username = 'Jane Doe',
+            email = 'daj2222@rit.edu'
+        )
+        result = exec_get_all('SELECT * FROM users WHERE username = \'Jane Doe\'')
+        self.assertEqual([('Jane Doe','password2','daj2222@rit.edu',
+                           datetime.date(2025,1,1),'admin',True,
+                           datetime.datetime(2026,6,15,12,0,0))],result,
+                            "update a user with a subset of arguments")
+        
 
     def test_delete_user(self):
         """Delete a user"""
@@ -116,9 +132,13 @@ class TestTask(unittest.TestCase):
         result, = exec_get_one('SELECT COUNT(*) FROM tagging')
         self.assertEqual(1,result,"don\t delete from tagging")
 
+    ###########################################################################
     #endregion
+    ###########################################################################
 
+    ###########################################################################
     #region testing tasks
+    ###########################################################################
     def test_create_task(self):
         """Create new tasks"""
         lid = create_tasklist('John Doe','List A')
@@ -242,9 +262,13 @@ class TestTask(unittest.TestCase):
         result, = exec_get_one('SELECT COUNT(*) FROM tags')
         self.assertEqual(result,3,"don\'t delete from tags")
         
+    ###########################################################################
     #endregion
+    ###########################################################################
 
+    ###########################################################################
     #region testing tasklists
+    ###########################################################################
     def test_create_tasklist(self):
         """Create task lists"""
         lid = create_tasklist('John Doe','List A')
@@ -317,9 +341,13 @@ class TestTask(unittest.TestCase):
         result, = exec_get_one('SELECT COUNT(*) FROM groups')
         self.assertEqual(result,1,"don\'t delete from groups")
 
+    ###########################################################################
     #endregion
+    ###########################################################################
 
+    ###########################################################################
     #region testing groups
+    ###########################################################################
     def test_create_group(self):
         """Create user groups"""
         gid = create_group('SWEN-610')
@@ -378,9 +406,13 @@ class TestTask(unittest.TestCase):
         result, = exec_get_one('SELECT COUNT(*) FROM users')
         self.assertEqual(result,2,"don\'t delete from users")
 
+    ###########################################################################
     #endregion
+    ###########################################################################
 
+    ###########################################################################
     #region testing tags
+    ###########################################################################
     def test_create_tags(self):
         """Create new tags"""
         tagid = create_tag('homework','#00FF00')
@@ -456,6 +488,8 @@ class TestTask(unittest.TestCase):
         result, = exec_get_one('SELECT COUNT(*) FROM tasks')
         self.assertEqual(3,result,"don\'t delete from tasks")
 
+    ###########################################################################
     #endregion
+    ###########################################################################
 
 

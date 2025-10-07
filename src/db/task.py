@@ -2,7 +2,9 @@ from src.db.swen610_db_utils import *
 import os
 import datetime
 
+###########################################################################
 #region tables
+###########################################################################
 def rebuild_tables():
     """Rebuild the DB tables"""
     conn = connect()
@@ -25,13 +27,17 @@ def rebuild_tables():
     conn.commit()
     conn.close()
 
+###########################################################################
 #endregion
+###########################################################################
 
+###########################################################################
 #region users
+###########################################################################
 def create_user(username : str, password_hash : str, 
                 email : str = None, 
                 created_at : datetime.datetime = None, 
-                role : str = 'user', 
+                role : str = None, 
                 suspended : bool = False, 
                 suspend_expire : datetime.datetime = None) -> None:
     """
@@ -129,9 +135,13 @@ def delete_user(username : str) -> None:
     sql = 'DELETE FROM users WHERE username = %(username)s'
     exec_commit(sql,{'username' : username})
 
+###########################################################################
 #endregion
+###########################################################################
 
+###########################################################################
 #region tasks
+###########################################################################
 def create_task(created_by : str, title : str, list_id : int,
                 description : str = None, 
                 priority : str = None,
@@ -284,9 +294,13 @@ def delete_task(task_id : int) -> None:
     sql = 'DELETE FROM tasks WHERE id = %(task_id)s'
     exec_commit(sql,{'task_id' : task_id})
 
+###########################################################################
 #endregion
+###########################################################################
 
+###########################################################################
 #region lists
+###########################################################################
 def create_tasklist(created_by : str, name : str, 
                     group_id : int = None,
                     id : int = None) -> int:
@@ -374,9 +388,13 @@ def delete_tasklist(list_id : int) -> None:
     sql = 'DELETE FROM lists WHERE id = %(list_id)s'
     exec_commit(sql,{'list_id' : list_id})
 
+###########################################################################
 #endregion
+###########################################################################
 
+###########################################################################
 #region tags
+###########################################################################
 def create_tag(name : str, color : str = None, id : int = None) -> int:
     """
     Create a new tag
@@ -484,9 +502,13 @@ def delete_tag(tag_id : int) -> None:
     sql = 'DELETE FROM tags WHERE id = %(tag_id)s'
     exec_commit(sql,{'tag_id' : tag_id})
 
+###########################################################################
 #endregion
+###########################################################################
 
+###########################################################################
 #region groups
+###########################################################################
 def create_group(name : str, id : int = None, members : list = []) -> int:
     """
     Create a new user group
@@ -600,4 +622,6 @@ def delete_group(group_id : int) -> None:
     sql = 'DELETE FROM groups WHERE id = %(group_id)s'
     exec_commit(sql,{'group_id' : group_id})
 
+###########################################################################
 #endregion
+###########################################################################

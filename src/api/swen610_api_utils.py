@@ -8,8 +8,8 @@ class User(BaseModel):
     username : str
     password_hash : str
     email : str = None
-    created_at : datetime.date = datetime.date.today()
-    role : str = 'user'
+    created_at : datetime.date = None
+    role : str = None
     suspended : bool = False
     suspend_expire : datetime.datetime = None
 

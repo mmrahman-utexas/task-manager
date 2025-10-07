@@ -1,10 +1,7 @@
 import unittest
 from tests.test_utils import *
 from src.db.task import * 
-import argon2
 import datetime
-
-ph = argon2.PasswordHasher()
 
 class TestTask(unittest.TestCase):
 
@@ -15,7 +12,7 @@ class TestTask(unittest.TestCase):
         """Rebuild tables and populate sample data"""
         rebuild_tables()
         # This lets us use 'John Doe' and 'Jane Doe' as users for any test
-        # We can populate sample data later
+        # We can populate with sample data later
         create_user('John Doe','password1')
         create_user('Jane Doe','password2')
 
@@ -24,7 +21,7 @@ class TestTask(unittest.TestCase):
         """Drop tables and types"""
         drop_sql = \
         'DROP TABLE IF EXISTS groups,lists,profiles,rosters,stats,tags,'\
-        'tasks,tagging,users,sessions CASCADE;'\
+        'tasks,tagging,users,sessions CASCADE;\n'\
         'DROP TYPE IF EXISTS status,role,priority;'
         exec_commit(drop_sql)
 

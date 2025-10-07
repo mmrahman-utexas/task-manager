@@ -458,7 +458,7 @@ def get_tag(tag_id : int) -> tuple:
     Returns:
         tuple: (id,name,color)
     """
-    sql = 'SELECT * FROM tags WHERE id = %(tag_is)s'
+    sql = 'SELECT * FROM tags WHERE id = %(tag_id)s'
     result = exec_get_one(sql,{'tag_id' : tag_id})
     return result
 

@@ -404,17 +404,53 @@ class TestTask(unittest.TestCase):
 
     def test_get_tags(self):
         """Get tags"""
-        pass
+        tags = [
+            create_tag('homework'),
+            create_tag('projects'),
+            create_tag('personal')
+        ]
+        result = get_all_tags()
+        self.assertEqual(len(result),3,"get all tags")
+
+        result = get_tag(tags[0])
+        self.assertEqual((tags[0],'homework','#888888'),result,"get a specific tag")
 
 
     def test_update_tags(self):
         """Update tags"""
-        pass
+        tagid = create_tag('homework')
+        update_tag(
+            tag_id = tagid,
+            name = 'projects',
+            color = '#FF0000'
+        )
+        result = get_tag(tagid)
+        self.assertEqual((tagid,'projects','#FF0000'),result,"update a tag")
 
 
     def test_delete_tags(self):
         """Delete tags"""
-        pass
+        lid = create_tasklist('John Doe','List A')
+        tags = [
+            create_tag('homework'),
+            create_tag('projects'),
+            create_tag('personal')
+        ]
+        tids = [
+            create_task('Jane Doe', 'Task 1', lid, tags=tags, assigned_to='John Doe'),
+            create_task('Jane Doe', 'Task 2', lid),
+            create_task('Jane Doe', 'Task 3', lid, tags=tags)
+        ]
+        delete_tag(tags[0])
+
+        result, = exec_get_one('SELECT COUNT(*) FROM tags')
+        self.assertEqual(2,result,"delete from tags")
+
+        result, = exec_get_one('SELECT COUNT(*) FROM tagging')
+        self.assertEqual(4,result,"delete from tagging")
+
+        result, = exec_get_one('SELECT COUNT(*) FROM tasks')
+        self.assertEqual(3,result,"don\'t delete from tasks")
 
     #endregion
 

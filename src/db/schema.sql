@@ -77,7 +77,7 @@ CREATE TABLE lists (
   id          SERIAL      PRIMARY KEY,
   created_by  VARCHAR(40) REFERENCES users ON DELETE SET NULL,
   name        VARCHAR(40) NOT NULL,
-  group_id    INT         REFERENCES groups ON DELETE SET NULL
+  group_id    INT         REFERENCES groups ON DELETE CASCADE
 );
 
 CREATE TABLE tags (

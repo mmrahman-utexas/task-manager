@@ -347,12 +347,32 @@ class TestTask(unittest.TestCase):
 
     def test_update_groups(self):
         """Update user groups"""
-        pass
+        gid = create_group('SWEN-610')
+        update_group(
+            group_id = gid,
+            name = 'SWEN-601'
+        )
+        result = exec_get_all('SELECT * FROM groups')
+        self.assertEqual([(gid,'SWEN-601')],result,"update user group (name)")
 
 
-    def test_delete_user_groups(self):
+    def test_delete_groups(self):
         """Delete user groups"""
-        pass
+        gid = create_group('SWEN-610',members = ['John Doe'])
+        lid = create_tasklist('John Doe','List A',group_id = gid)
+        delete_group(gid)
+
+        result, = exec_get_one('SELECT COUNT(*) FROM groups')
+        self.assertEqual(result,0,"delete from groups")
+
+        result, = exec_get_one('SELECT COUNT(*) FROM rosters')
+        self.assertEqual(result,0,"delete from rosters")
+        
+        result, = exec_get_one('SELECT COUNT(*) FROM lists')
+        self.assertEqual(result,0,"delete from lists")
+
+        result, = exec_get_one('SELECT COUNT(*) FROM users')
+        self.assertEqual(result,2,"don\'t delete from users")
 
     #endregion
 

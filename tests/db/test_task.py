@@ -266,12 +266,52 @@ class TestTask(unittest.TestCase):
 
     def test_update_tasklists(self):
         """Update task lists"""
-        pass
+        lid = create_tasklist('John Doe','List A')
+        gid = create_group('SWEN-610')
+        update_tasklist(
+            list_id = lid,
+            created_by = 'Jane Doe',
+            name = 'List B',
+            group_id = gid
+        )
+        result = exec_get_one('SELECT * FROM lists')
+        self.assertEqual((lid,'Jane Doe','List B',gid),result,"update a task list")
 
 
     def test_delete_tasklists(self):
         """Delete task lists"""
-        pass
+        gid = create_group('SWEN-610')
+        lid1 = create_tasklist('John Doe','List A',group_id = gid)
+        lid2 = create_tasklist('Jane Doe','List B')
+        tags = [
+            create_tag('homework'),
+            create_tag('projects'),
+            create_tag('personal')
+        ]
+        tids = [
+            create_task('Jane Doe', 'Task 1', lid1, tags=tags, assigned_to='John Doe'),
+            create_task('Jane Doe', 'Task 2', lid1),
+            create_task('Jane Doe', 'Task 3', lid2, tags=tags)
+        ]
+        delete_tasklist(lid1)
+
+        result, = exec_get_one('SELECT COUNT(*) FROM lists')
+        self.assertEqual(result,1,"delete from lists")
+
+        result, = exec_get_one('SELECT COUNT(*) FROM users')
+        self.assertEqual(result,2,"don\'t delete from users")
+
+        result, = exec_get_one('SELECT COUNT(*) FROM tasks')
+        self.assertEqual(result,1,"delete from lists")
+
+        result, = exec_get_one('SELECT COUNT(*) FROM tagging')
+        self.assertEqual(result,3,"delete from tagging")
+
+        result, = exec_get_one('SELECT COUNT(*) FROM tags')
+        self.assertEqual(result,3,"don\'t delete from tags")
+
+        result, = exec_get_one('SELECT COUNT(*) FROM groups')
+        self.assertEqual(result,1,"don\'t delete from groups")
 
     #endregion
 

@@ -51,6 +51,34 @@ class TestTask(unittest.TestCase):
                             "create a new user with additional arguments")
         
 
+    def test_get_users(self):
+        """Get users"""
+        result = get_all_users()
+        self.assertEqual(2,len(result),"get all users")
+
+        create_user('Jack','password3',created_at=datetime.date(2025,1,1))
+        result = get_user('Jack')
+        self.assertEqual(('Jack',None,datetime.date(2025,1,1),'user',False,None),result,
+                         "get a single user")
+        
+
+    def test_update_user(self):
+        """Update a user"""
+        update_user(
+            username = 'Jane Doe',
+            email = 'jad1111@rit.edu',
+            created_at = datetime.date(2025,1,1),
+            role = 'admin',
+            suspended = True,
+            suspend_expire = datetime.datetime(2026,6,15,12,0,0)
+        )
+        result = exec_get_all('SELECT * FROM users WHERE username = \'Jane Doe\'')
+        self.assertEqual([('Jane Doe','password2','jad1111@rit.edu',
+                           datetime.date(2025,1,1),'admin',True,
+                           datetime.datetime(2026,6,15,12,0,0))],result,
+                            "update a user with arguments")
+        
+
     def test_delete_user(self):
         """Delete a user"""
         delete_user('John Doe')

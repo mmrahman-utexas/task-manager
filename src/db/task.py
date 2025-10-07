@@ -63,18 +63,59 @@ def create_user(username : str, password_hash : str,
 
 
 def get_all_users() -> list:
-    """Get all active users"""
-    sql = 'SELECT username,email,created_at,role,suspended,suspend_expire'
+    """
+    Get all users
+
+    Returns:
+        list: (username,email,created_at,role,suspended,suspend_expire)
+    """
+    sql = 'SELECT username,email,created_at,role,suspended,suspend_expire FROM users'
     result = exec_get_all(sql)
     return result
 
 
 def get_user(username : str) -> tuple:
-    """Get a specific user"""
-    sql = 'SELECT username,email,created_at,role,suspended,suspend_expire \n'\
+    """
+    Get a specific user
+
+    Args:
+        username(str): the username
+    
+    Returns:
+        tuple: (username,email,created_at,role,suspended,suspend_expire)
+    """
+    sql = 'SELECT username,email,created_at,role,suspended,suspend_expire FROM users \n'\
           'WHERE username = %(username)s'
     result = exec_get_one(sql,{'username' : username})
     return result
+
+
+def update_user(username : str, *,
+                email : str = None, created_at : datetime.datetime = None, 
+                role : str = None, suspended : bool = None, 
+                suspend_expire : datetime.datetime = None) -> None:
+    """Updates a user"""
+    dct = {
+        'username' : username,
+        'email' : email,
+        'created_at' : created_at,
+        'role' : role,
+        'suspended' : suspended,
+        'suspend_expire' : suspend_expire,
+    }
+
+    sql = 'UPDATE users SET'
+    for k,v in dct.items():
+        if v is not None:
+            sql += f'\n{k} = %({k})s,'
+    assert sql[-1] == ',', "no valid arguments passed into update_user"
+    
+    sql = sql[:-1] # get rid of the trailing comma
+    sql += '\nWHERE username = %(username)s'
+
+    exec_commit(sql,dct)
+
+
 
 
 def delete_user(username : str) -> None:
@@ -146,6 +187,26 @@ def create_task(created_by : str, title : str, list_id : int,
 
     return tid
 
+
+def get_all_tasks() -> list: 
+    """Get all task lists"""
+    sql = 'SELECT * FROM tasks'
+    result = exec_get_all(sql)
+    return result
+
+
+def get_task(task_id : int) -> tuple:
+    """Get a specific task list"""
+    sql = 'SELECT * FROM tasks WHERE id = %(task_id)s'
+    result = exec_get_one(sql, {'task_id' : task_id})
+    return result
+
+
+def delete_task(task_id : int) -> None:
+    """Delete a task list form the database"""
+    sql = 'DELETE FROM tasks WHERE id = %(task_id)s'
+    exec_commit(sql,{'task_id' : task_id})
+
 #endregion
 
 #region lists
@@ -185,6 +246,26 @@ def create_tasklist(created_by : str, name : str,
     conn.close()
 
     return lid
+
+
+def get_all_tasklists() -> list: 
+    """Get all task lists"""
+    sql = 'SELECT * FROM lists'
+    result = exec_get_all(sql)
+    return result
+
+
+def get_tasklist(list_id : int) -> tuple:
+    """Get a specific task list"""
+    sql = 'SELECT * FROM lists WHERE id = %(list_id)s'
+    result = exec_get_one(sql, {'list_id' : list_id})
+    return result
+
+
+def delete_tasklist(list_id : int) -> None:
+    """Delete a task list form the database"""
+    sql = 'DELETE FROM lists WHERE id = %(list_id)s'
+    exec_commit(sql,{'list_id' : list_id})
 
 #endregion
 

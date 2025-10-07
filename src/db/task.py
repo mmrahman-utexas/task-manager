@@ -540,7 +540,8 @@ def create_group(name : str, id : int = None, members : list = []) -> int:
     conn.commit()
     conn.close()
 
-    add_members(gid,members)
+    if len(members) > 0:
+        add_members(gid,members)
 
     return gid
 

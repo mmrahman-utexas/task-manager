@@ -3,10 +3,12 @@ import argon2
 import datetime
 from src.db import task
 
+ph = argon2.PasswordHasher() # 
+
 class User(BaseModel):
     """Base model of a user"""
     username : str
-    password_hash : str
+    password : str
     email : str = None
     created_at : datetime.date = None
     role : str = None
@@ -15,9 +17,10 @@ class User(BaseModel):
 
     def create_user(self):
         """Create a new user from User object"""
+        password_hash = ph.hash(self.password)
         task.create_user(
             username = self.username,
-            password_hash = self.password_hash,
+            password_hash = password_hash,
             email = self.email,
             created_at = self.created_at,
             role = self.role,

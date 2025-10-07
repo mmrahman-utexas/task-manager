@@ -49,7 +49,11 @@ def exec_commit(sql, args={}):
     return result
 
 def maybe(val, name : str) -> str:
-    """Returns \'DEFAULT\' if val is None, otherwise returns \'%([name])s\'"""
+    """
+    Returns \'DEFAULT\' if val is None, otherwise returns \'%(`name`)s\'
+    
+    <b>This uses string concatenation, not for use with user input (of `name`)</b>
+    """
     return 'DEFAULT' if val is None else f'%({name})s'
 
 def make_update_sql(dct : dict, table : str, pk : str) -> str:
@@ -61,12 +65,13 @@ def make_update_sql(dct : dict, table : str, pk : str) -> str:
     <b>This uses string concatenation, not for use with user input</b>
 
     Args:
-        dct (dict): dictionary of column_name : new_value. Must contain at least one non-null value
+        dct (dict): dictionary of column_name \: new_value. 
+                    Must contain at least one non-null value
         table (str): the table name to update
         pk (str): primary key on which to update
 
     Returns:
-        str: the sql query (UPDATE [table] SET ... WHERE [key] = %([key])s)
+        str: the sql query (UPDATE `table` SET ... WHERE `pk` = %(`pk`)s)
     """
     sql = f'UPDATE {table} SET'
     for k,v in dct.items():

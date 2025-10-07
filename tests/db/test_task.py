@@ -489,4 +489,36 @@ class TestTask(unittest.TestCase):
     #endregion
     ###########################################################################
 
+    ###########################################################################
+    #region testing functions
+    ###########################################################################
+    def test_get_all_visible_tasks(self):
+        """Get all tasks visible to a user"""
+        gids = [
+            create_group('SWEN-610',members=['John Doe','Jane Doe']),
+            create_group('SWEN-601',members=['Jane Doe'])
+        ]
+        lids = [
+            create_tasklist('John Doe','List A'),
+            create_tasklist('Jane Doe','List B', group_id = gids[0]),
+            create_tasklist(None,'List C', group_id = gids[1])
+        ]
+        tids = [
+            create_task('John Doe','Task 1',lids[0]),
+            create_task('Jane Doe','Task 2',lids[1]),
+            create_task(None,'Task 3',lids[2]),
+        ]
+        
+        result = get_all_visible_tasks('John Doe')
+        result = [list(row) for row in zip(*result)][0] # just pulling out the ids
+        self.assertEqual([tids[0],tids[1]],result,"can see tasks in own list and shared list")
+
+        result = get_all_visible_tasks('Jane Doe')
+        result = [list(row) for row in zip(*result)][0]
+        self.assertEqual([tids[1],tids[2]],result,"can\'t see tasks in another person\'s list")
+
+    ###########################################################################
+    #endregion
+    ###########################################################################
+
 

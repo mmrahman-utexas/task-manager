@@ -3,7 +3,7 @@ import argon2
 import datetime
 from src.db import task
 
-ph = argon2.PasswordHasher() # 
+ph = argon2.PasswordHasher() # Default settings
 
 class User(BaseModel):
     """Base model of a user"""

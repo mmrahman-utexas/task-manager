@@ -626,3 +626,42 @@ def delete_group(group_id : int) -> None:
 ###########################################################################
 #endregion
 ###########################################################################
+
+###########################################################################
+#region functions
+###########################################################################
+def get_all_visible_tasks(username : str) -> list:
+    """
+    Gets all tasks visible to a user (i.e. created by or in a shared list)
+
+    Args:
+        username (str): the username
+
+    Returns:
+        list: [(id,title,description,list_id,status,assigned_to,
+                created_by,created_at,priority,due_date),...]
+    """
+    gids = exec_get_all('SELECT group_id FROM rosters WHERE username = %(username)s',
+                        {'username' : username})
+    gids, = [list(row) for row in zip(*gids)]
+
+    sql = \
+    'SELECT t.* FROM tasks AS t \n'\
+    'JOIN lists AS l ON l.id = t.list_id \n'\
+    'LEFT JOIN groups AS g ON g.id = l.group_id \n'\
+    'LEFT JOIN (\n'\
+        '\tSELECT * FROM rosters AS ros \n'\
+        '\tWHERE ros.username = %(username)s \n'\
+    ') AS r ON r.group_id = g.id \n'\
+    'WHERE r.username = %(username)s '\
+        'OR l.created_by = %(username)s '\
+        'OR t.created_by = %(username)s \n'\
+    'ORDER BY t.id'
+    print(sql)
+    result = exec_get_all(sql, {'username' : username})
+    return result
+
+
+###########################################################################
+#endregion
+###########################################################################

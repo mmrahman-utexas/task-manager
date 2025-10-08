@@ -20,7 +20,7 @@ before_script:
 testrunner:
   stage: test
   script:
-    - $PYTHON_RUN -m coverage run --branch -m unittest -v
+    - $PYTHON_RUN -m coverage run --branch -m unittest discover -s tests
     - $PYTHON_RUN -m coverage report -m
     - $PYTHON_RUN -m coverage xml -o coverage.xml
     - $PYTHON_RUN -m coverage html -d htmlcov
@@ -42,5 +42,5 @@ pages:
   artifacts:
     paths:
       - public
-  only:
-    - main
+  # only:
+  #   - main

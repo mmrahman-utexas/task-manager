@@ -48,4 +48,4 @@ class TestTaskAPI(unittest.TestCase):
     def test_get_task(self):
         t = get_rest_call(self, f"{BASE}/tasks/{self.task_id}")
         self.assertEqual(self.task_id, t['id'])
-        _ = get_rest_call(self, f"{BASE}/tasks/999999", expected_code=500)
+        _ = get_rest_call(self, f"{BASE}/tasks/999999", expected_code=404)

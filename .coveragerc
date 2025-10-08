@@ -1,0 +1,5 @@
+[run]
+omit = 
+    **/swen610*.py
+    tests/test_utils.py
+    **/__init__.py

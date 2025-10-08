@@ -18,7 +18,29 @@ before_script:
   - sleep 3
 
 testrunner:
-  script:
-    - $PYTHON_RUN -m unittest -v # run the unit tests; -v prints the test being run
-
   stage: test
+  script:
+    - $PYTHON_RUN -m coverage run --branch -m unittest -v
+    - $PYTHON_RUN -m coverage report -m
+    - $PYTHON_RUN -m coverage xml -o coverage.xml
+    - $PYTHON_RUN -m coverage html -d htmlcov
+  artifacts:
+    when: always
+    paths:
+      - coverage.xml
+      - htmlcov/
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage.xml
+pages:
+  stage: deploy
+  needs: ["testrunner"]
+  script:
+    - rm -rf public
+    - cp -r htmlcov public
+  artifacts:
+    paths:
+      - public
+    only:
+      - main

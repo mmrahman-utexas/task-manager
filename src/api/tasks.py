@@ -53,5 +53,7 @@ def get_task(task_id: int):
         if len(t) > 10:
             d["tags"] = t[10]
         return d
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

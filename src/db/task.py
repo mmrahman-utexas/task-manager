@@ -701,7 +701,9 @@ def add_tags_to_tasks(lst : list) -> None:
 
 def add_tags_to_task(tup : tuple) -> tuple:
     """
-    Adds the list of tag ids to the tuple
+    Adds the list of tag ids to the tuple.
+
+    Propogates None inputs.
 
     Args:
         tup (tuple): the task tuple
@@ -709,6 +711,7 @@ def add_tags_to_task(tup : tuple) -> tuple:
     Returns:
         tuple: (id,...,[tag1,tag2,...])
     """
+    if tup is None: return None
     # Get tags
     tags = get_tags_on_task(tup[0])
 

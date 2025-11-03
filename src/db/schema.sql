@@ -42,7 +42,8 @@ CREATE TABLE users (
   created_at      DATE        DEFAULT CURRENT_DATE,
   role            role        DEFAULT 'user' NOT NULL,
   suspended       BOOLEAN     DEFAULT FALSE NOT NULL,
-  suspend_expire  TIMESTAMP
+  suspend_expire  TIMESTAMP,
+  CHECK(username != '')
 );
 
 -- (Copied from REST instructions)

@@ -2,6 +2,7 @@ from fastapi import FastAPI, HTTPException
 from src.db import swen610_db_utils as db_utils
 from src.db import task
 from contextlib import asynccontextmanager
+from fastapi.middleware.cors import CORSMiddleware
 
 
 from src.api.users import router as users_router
@@ -14,6 +15,16 @@ async def lifespan(app: FastAPI):
     yield                       # app runs
 
 app = FastAPI(lifespan=lifespan)
+
+origins = [
+    "http://localhost:5173"
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_methods=["*"]
+)
 
 # --- Hello World ---
 @app.get("/")

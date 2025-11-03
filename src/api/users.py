@@ -1,5 +1,6 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from src.db import task
+from src.api.swen610_api_utils import *
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -21,6 +22,32 @@ def get_users():
             }
             for u in rows
         ]
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/newuser")
+def new_user(user : User):
+    try:
+        user.create_user()
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    
+
+@router.get("/login")
+def login(
+    username : str = Query(None),
+    password : str = Query(None)
+):
+    try:
+        if (not task.login(username, password)):
+            raise HTTPException(status_code=401, detail="invalid credentials")
+        else:
+            pass
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

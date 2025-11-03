@@ -1,4 +1,5 @@
 from src.db.swen610_db_utils import *
+from src.api.swen610_api_utils import ph # Password hasher
 import os
 import datetime
 
@@ -26,6 +27,17 @@ def rebuild_tables():
     
     conn.commit()
     conn.close()
+
+    ##############
+    ###  TODO  ###
+    ##############
+    # Testing with basic sample data (temporary)
+    exec_commit(
+        'INSERT INTO users(username, password_hash, email) '\
+        'VALUES\n'\
+            '(\t\'John Doe\', \'eiuvebvjkne\', \'jd123@rit.edu\'), \n'
+            '(\t\'Jane Doe\', \'vyeuhbveuiu\', \'jd456@rit.edu\');'
+    )
 
 ###########################################################################
 #endregion
@@ -99,6 +111,25 @@ def get_user(username : str) -> tuple:
           'WHERE username = %(username)s'
     result = exec_get_one(sql,{'username' : username})
     return result
+
+
+def login(username : str, password : str) -> bool:
+    """
+    Returns True if the username and password match the database, False otherwise
+
+    Args:
+        username (str): the username
+        password (str): the password
+
+    Returns:
+        bool: whether the login is successful
+    """
+    try:
+        sql = 'SELECT password_hash FROM users WHERE username = %(username)s'
+        pass_hash, = exec_get_one(sql, {'username' : username})
+        return ph.verify(pass_hash, password)
+    except:
+        return False
 
 
 def update_user(username : str,

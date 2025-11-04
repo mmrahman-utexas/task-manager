@@ -46,7 +46,7 @@ async function login(event, setter) {
 
 async function createAccount(event, setter) {
   // Request url
-  const url = "http://localhost:5000/users/newuser";
+  const url = "http://localhost:5000/users";
   // User input field values
   let username = event.target.elements.username.value;
   let email    = event.target.elements.email.value;

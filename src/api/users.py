@@ -26,7 +26,7 @@ def get_users():
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.post("/newuser")
+@router.post("")
 def new_user(user : User):
     try:
         user.create_user()

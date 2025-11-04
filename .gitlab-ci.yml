@@ -30,7 +30,7 @@ cache:
 pages:
   stage: deploy
   script:
-    - ls -lFa public
+    - ls -lFa react
   artifacts:
     paths:
     - react

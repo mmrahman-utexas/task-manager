@@ -22,15 +22,3 @@ testrunner:
     - $PYTHON_RUN -m unittest -v # run the unit tests; -v prints the test being run
 
   stage: test
-
-cache:
-  paths:
-  - react/node_modules/
-
-pages:
-  stage: deploy
-  script:
-    - ls -lFa react/public
-  artifacts:
-    paths:
-    - react/public

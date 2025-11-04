@@ -32,12 +32,12 @@ def rebuild_tables():
     ###  TODO  ###
     ##############
     # Testing with basic sample data (temporary)
-    exec_commit(
-        'INSERT INTO users(username, password_hash, email) '\
-        'VALUES\n'\
-            '(\t\'John Doe\', \'eiuvebvjkne\', \'jd123@rit.edu\'), \n'
-            '(\t\'Jane Doe\', \'vyeuhbveuiu\', \'jd456@rit.edu\');'
-    )
+    # exec_commit(
+    #     'INSERT INTO users(username, password_hash, email) '\
+    #     'VALUES\n'\
+    #         '(\t\'John Doe\', \'eiuvebvjkne\', \'jd123@rit.edu\'), \n'
+    #         '(\t\'Jane Doe\', \'vyeuhbveuiu\', \'jd456@rit.edu\');'
+    # )
 
 ###########################################################################
 #endregion

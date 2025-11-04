@@ -13,6 +13,8 @@ variables:
 before_script:
   - pip install -r requirements.txt
   - cp config/gitlab-credentials.yml config/db.yml
+  - yarn install
+  - node --version
   - $PYTHON_RUN --version
   - $PYTHON_RUN -m uvicorn src.server:app --host 0.0.0.0 --port 5000 &
   - sleep 3
@@ -22,3 +24,15 @@ testrunner:
     - $PYTHON_RUN -m unittest -v # run the unit tests; -v prints the test being run
 
   stage: test
+
+cache:
+  paths:
+  - node_modules/
+
+pages:
+  stage: deploy
+  script:
+    - ls -lFa public
+  artifacts:
+    paths:
+    - react

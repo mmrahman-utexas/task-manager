@@ -25,12 +25,12 @@ testrunner:
 
 cache:
   paths:
-  - node_modules/
+  - react/node_modules/
 
 pages:
   stage: deploy
   script:
-    - ls -lFa react
+    - ls -lFa react/public
   artifacts:
     paths:
-    - react
+    - react/public

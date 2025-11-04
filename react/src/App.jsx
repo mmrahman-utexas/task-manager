@@ -24,8 +24,8 @@ async function getUsers(setter) {
 
 async function login(event, setter) {
   // User input field values
-  let username = event.target.elements.username.value;
-  let password = event.target.elements.password.value;
+  let username = event.target.elements.username.value.trim();
+  let password = event.target.elements.password.value.trim();
   // Request url
   const url = `http://localhost:5000/users/login?username=${username}&password=${password}`;
   console.log(url);
@@ -33,7 +33,7 @@ async function login(event, setter) {
     // The GET request
     let response = await fetch(url);
     if (!response.ok) {
-      throw new Error(`Response status: ${response.status}`);
+      throw new Error(`Response status: ${response.status}, ${response.statusText}`);
     }
     // Clear the fields if successful
     event.target.reset();
@@ -49,10 +49,12 @@ async function createAccount(event, setter) {
   const url = "http://localhost:5000/users/newuser";
   // User input field values
   let username = event.target.elements.username.value;
+  let email    = event.target.elements.email.value;
   let password = event.target.elements.password.value;
   // Constructing the request body
   const body = `{
     \"username\" : \"${username}\",
+    \"email\"    : \"${email}\",
     \"password\" : \"${password}\"
   }`
   try {
@@ -65,7 +67,7 @@ async function createAccount(event, setter) {
       body: body
     });
     if (!response.ok) {
-      throw new Error(`Response status: ${response.status}`);
+      throw new Error(`Response status: ${response.status}, ${response.statusText}`);
     }
     // Clear the fields if successful
     event.target.reset();
@@ -76,12 +78,16 @@ async function createAccount(event, setter) {
   }
 }
 
-function Fields({buttonName, onSubmit}) {
+function Fields({buttonName, onSubmit, email = false}) {
+  if (email) {
+    var emailInput = (<input name="email" type="text" placeholder="email"></input>)
+  }
   return (
     <>
       <div className="input">
         <form id="logIn" onSubmit={onSubmit}>
           <input name="username" type="text" placeholder="username"></input>
+          {emailInput}
           <input name="password" type="text" placeholder="password"></input>
           <br/>
           <button type="submit">{buttonName}</button>
@@ -92,7 +98,7 @@ function Fields({buttonName, onSubmit}) {
 }
 
 function App() {
-  let lambda = (e, func, err) => {e.preventDefault(); func(e, err);};
+  let lambda = (e, func, setter) => {e.preventDefault(); func(e, setter);};
 
   var [accountError, setAccountError] = useState("");
   var [loginError, setLoginError] = useState("");
@@ -102,7 +108,7 @@ function App() {
     <>
       <h1>Account Page</h1>
       <div className="message" id="account error">{accountError}</div>
-      <Fields buttonName="Create Account" onSubmit={(e) => lambda(e,createAccount,setAccountError)}></Fields>
+      <Fields buttonName="Create Account" onSubmit={(e) => lambda(e,createAccount,setAccountError)} email={true}></Fields>
 
       <div className="message" id="login error">{loginError}</div>
       <Fields buttonName="Login"          onSubmit={(e) => lambda(e,login,setLoginError)}></Fields>

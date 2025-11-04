@@ -6,7 +6,8 @@
 }
 
 .input {
-  margin: 3em;
+  margin-top: 0em;
+  margin-bottom: 3em;
   display: inline-table;
   table-layout: fixed;
 }
@@ -20,4 +21,6 @@
 .message {
   background-color: rgb(80, 80, 80);
   border-radius: 10px;
+  margin-bottom: 0em;
+  margin-top: 2em;
 }

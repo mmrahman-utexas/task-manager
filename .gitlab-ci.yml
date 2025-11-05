@@ -49,8 +49,6 @@ before_script:
   - pip install -r requirements.txt
   - cp config/gitlab-credentials.yml config/db.yml
   - $PYTHON_RUN --version
-  - pwd
-  - node --version
   - $PYTHON_RUN -m uvicorn src.server:app --host 0.0.0.0 --port 5000 &
   - sleep 3
 

@@ -1,5 +1,5 @@
 image:
-  name: node:22
+  name: kalrabb/docker-344-v2025:latest
 
 services:
   - postgres:17
@@ -61,6 +61,8 @@ testrunner:
   stage: test
 
 pages:
+  image: 
+    name: node:22
   stage: deploy
   script:
     - CI="" #Ignore warnings.  e.g. unused classes are warnings but will stop build w/o this

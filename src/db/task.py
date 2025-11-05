@@ -2,6 +2,9 @@ from src.db.swen610_db_utils import *
 from src.api.swen610_api_utils import ph # Password hasher
 import os
 import datetime
+import secrets
+
+SESSION_DURATION = 1800 # 30 minutes (in seconds)
 
 ###########################################################################
 #region tables
@@ -27,17 +30,6 @@ def rebuild_tables():
     
     conn.commit()
     conn.close()
-
-    ##############
-    ###  TODO  ###
-    ##############
-    # Testing with basic sample data (temporary)
-    # exec_commit(
-    #     'INSERT INTO users(username, password_hash, email) '\
-    #     'VALUES\n'\
-    #         '(\t\'John Doe\', \'eiuvebvjkne\', \'jd123@rit.edu\'), \n'
-    #         '(\t\'Jane Doe\', \'vyeuhbveuiu\', \'jd456@rit.edu\');'
-    # )
 
 ###########################################################################
 #endregion
@@ -674,6 +666,33 @@ def delete_group(group_id : int) -> None:
     """
     sql = 'DELETE FROM groups WHERE id = %(group_id)s'
     exec_commit(sql,{'group_id' : group_id})
+
+###########################################################################
+#endregion
+###########################################################################
+
+###########################################################################
+#region functions
+###########################################################################
+def create_session(username : str, timestamp : datetime.datetime = datetime.datetime.now()) -> str:
+    """
+    Creates a new session key
+
+    Args:
+        username (str): the username
+
+    Returns:
+        str: the generated session key
+    """
+    token = secrets.token_urlsafe(32)
+    expires_at = timestamp + datetime.timedelta(seconds=SESSION_DURATION)
+    exec_commit(
+        'INSERT INTO sessions(session_id,username,created_at,last_used_at,expires_at) '\
+        'VALUES(%(token)s,%(username)s,%(timestamp)s,%(timestamp)s,%(expires_at)s)',
+        {'token' : token, 'username' : username,
+         'timestamp' : timestamp, 'expires_at' : expires_at}
+    )
+    return token
 
 ###########################################################################
 #endregion

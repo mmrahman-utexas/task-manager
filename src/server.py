@@ -1,4 +1,6 @@
 from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.cors import CORSMiddleware
 from src.db import swen610_db_utils as db_utils
 from src.db import task
 from contextlib import asynccontextmanager
@@ -20,17 +22,19 @@ origins = [
     "http://localhost:5173"
 ]
 
+# Add CORS middleware to allow frontend requests
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
-    allow_methods=["*"]
+    allow_origins=["*"],  # In production, specify exact origins
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
-# --- Hello World ---
-@app.get("/")
-def hello_world():
-    return {'hello' : 'world'}
-
+# Register API routers FIRST (before static files)
+app.include_router(users_router)
+app.include_router(tasks_router)
+app.include_router(tasklists_router)
 
 # --- Management endpoints ---
 @app.post("/manage/init")
@@ -50,7 +54,5 @@ def version():
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-# Register routers
-app.include_router(users_router)
-app.include_router(tasks_router)
-app.include_router(tasklists_router)
+# Mount static files LAST (so it doesn't override API routes)
+app.mount("/", StaticFiles(directory="public", html=True), name="public")

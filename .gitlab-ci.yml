@@ -1,5 +1,5 @@
 image:
-  name: kalrabb/docker-344-v2025:latest
+  name: node:18
 
 services:
   - postgres:17

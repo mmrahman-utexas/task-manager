@@ -1,10 +1,10 @@
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from src.db import swen610_db_utils as db_utils
 from src.db import task
 from contextlib import asynccontextmanager
-from fastapi.middleware.cors import CORSMiddleware
 
 
 from src.api.users import router as users_router
@@ -18,23 +18,33 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 
-origins = [
-    "http://localhost:5173"
-]
-
 # Add CORS middleware to allow frontend requests
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # In production, specify exact origins
-    allow_credentials=True,
+    allow_origins=["http://localhost:5173"],  # React dev server
+    # allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Register API routers FIRST (before static files)
-app.include_router(users_router)
-app.include_router(tasks_router)
-app.include_router(tasklists_router)
+# app = FastAPI(lifespan=lifespan)
+
+# origins = [
+#     "http://localhost:5173"
+# ]
+
+# app.add_middleware(
+#     CORSMiddleware,
+#     allow_origins=origins,
+#     allow_methods=["*"]
+# )
+
+
+# --- Hello World ---
+@app.get("/")
+def root_index():
+    return {"message": "Task Manager API"}
+
 
 # --- Management endpoints ---
 @app.post("/manage/init")
@@ -54,5 +64,8 @@ def version():
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-# Mount static files LAST (so it doesn't override API routes)
-app.mount("/", StaticFiles(directory="public", html=True), name="public")
+# Register API routers BEFORE mounting static files
+# This ensures API routes take precedence over static file serving
+app.include_router(users_router)
+app.include_router(tasks_router)
+app.include_router(tasklists_router)

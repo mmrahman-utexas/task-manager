@@ -30,6 +30,10 @@ def rebuild_tables():
     
     conn.commit()
     conn.close()
+    
+    # Seed with a default user and list for testing
+    create_user('admin', ph.hash('admin123'), email='admin@example.com', role='admin')
+    create_tasklist(created_by='admin', name='Default List', id=1)
 
 ###########################################################################
 #endregion

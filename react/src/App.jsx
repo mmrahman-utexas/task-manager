@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react'
 import './App.css'
+import TaskManager from './components/TaskManager'
+import AddTask from './components/AddTask'
 
 async function getUsers(setter) {
   const url = "http://localhost:5000/users";
@@ -111,19 +113,40 @@ function App() {
   var [accountError, setAccountError] = useState("");
   var [loginError, setLoginError] = useState("");
   var [users, setUsers] = useState("");
+  var [currentView, setCurrentView] = useState("account");
+
+  function renderView() {
+    switch(currentView) {
+      case "tasks":
+        return <TaskManager onNavigateToAddTask={() => setCurrentView("addTask")} />;
+      case "addTask":
+        return <AddTask onNavigateBack={() => setCurrentView("tasks")} />;
+      default:
+        return (
+          <>
+            <h1>Account Page</h1>
+            <div className="message" id="account error">{accountError}</div>
+            <Fields buttonName="Create Account" onSubmit={(e) => lambda(e,createAccount,setAccountError)} email={true}></Fields>
+
+            <div className="message" id="login error">{loginError}</div>
+            <Fields buttonName="Login"          onSubmit={(e) => lambda(e,login,setLoginError)}></Fields>
+
+            <br/>
+            <button id="debug" onClick={() => getUsers(setUsers)}>Fetch users</button>
+            <div id="users" className="message">{users}</div>
+            
+            <br/>
+            <button onClick={() => setCurrentView("tasks")} style={{marginTop: '20px'}}>
+              Go to Task Manager
+            </button>
+          </>
+        );
+    }
+  }
 
   return (
     <>
-      <h1>Account Page</h1>
-      <div className="message" id="account error">{accountError}</div>
-      <Fields buttonName="Create Account" onSubmit={(e) => lambda(e,createAccount,setAccountError)} email={true}></Fields>
-
-      <div className="message" id="login error">{loginError}</div>
-      <Fields buttonName="Login"          onSubmit={(e) => lambda(e,login,setLoginError)}></Fields>
-
-      <br/>
-      <button id="debug" onClick={() => getUsers(setUsers)}>Fetch users</button>
-      <div id="users" className="message">{users}</div>
+      {renderView()}
     </>
   )
 }

@@ -83,18 +83,17 @@ def create_task_endpoint(task_data: TaskCreate):
                 due_date = datetime.fromisoformat(task_data.due_date.replace('Z', '+00:00'))
             except:
                 raise HTTPException(status_code=400, detail="Invalid due_date format")
-
-        created_at = datetime.utcnow()
         
+        # Call create_task with correct positional argument order
+        # Signature: create_task(created_by, title, list_id, description=None, priority=None, status=None, ...)
         task_id = task.create_task(
-            title=task_data.title,
+            created_by=task_data.created_by,  # 1st positional arg
+            title=task_data.title,            # 2nd positional arg
+            list_id=task_data.list_id,        # 3rd positional arg
             description=task_data.description,
-            list_id=task_data.list_id,
-            created_by=task_data.created_by,
-            created_at=created_at,
-            assigned_to=task_data.assigned_to,
             priority=task_data.priority,
             status=task_data.status,
+            assigned_to=task_data.assigned_to,
             due_date=due_date
         )
         return {"id": task_id, "status": "created"}

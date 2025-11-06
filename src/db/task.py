@@ -698,6 +698,60 @@ def create_session(username : str, timestamp : datetime.datetime = datetime.date
     )
     return token
 
+
+def verify_session(session : str, timestamp : datetime.datetime = datetime.datetime.now()) -> bool:
+    """
+    Returns whether the session key is still valid
+
+    Args:
+        session (str): the session key
+        timestamp (datetime.datetime): the timestamp at which to check the session key
+
+    Returns:
+        bool: whether the session key is still valid
+    """
+    sql = \
+        'SELECT COUNT(*) FROM sessions \n' \
+        'WHERE session_id = %(session)s \n' \
+        'AND expires_at < %(timestamp)s \n' \
+        'AND (revoked_at IS NULL OR revoked_at < %(timestamp)s)'
+    count, = exec_get_one(sql, {"session" : session, "timestamp" : timestamp})
+    return count > 0
+
+
+def revoke_session(session : str, timestamp : datetime.datetime = datetime.datetime.now()) -> bool:
+    """
+    Revokes a session
+
+    Args:
+        session (str): the session key
+    """
+    if (exec_get_one('SELECT 1 FROM sessions WHERE session_id = %(session)s', 
+                     {"session" : session}) is None):
+        return False
+    sql = 'UPDATE sessions SET revoked_at = %(timestamp)s WHERE session_id = %(session)s'
+    exec_commit(sql, {"timestamp" : timestamp, "session" : session})
+    return True
+
+
+def get_user_from_session(session : str, timestamp : datetime.datetime = datetime.datetime.now()) -> str:
+    """
+    Returns the username from the session key (if still valid)
+
+    Args:
+        session (str): the session key
+        timestamp (datetime.datetime, optional): The time to verify the session key. Defaults to datetime.datetime.now().
+
+    Returns:
+        str: the username if the session is still valid, None otherwise
+    """
+    if (not verify_session(session, timestamp)):
+        return None
+    
+    sql = 'SELECT username FROM sessions WHERE session_id = %(session)s'
+    username, = exec_get_one(sql, {"session" : session})
+    return username
+
 ###########################################################################
 #endregion
 ###########################################################################

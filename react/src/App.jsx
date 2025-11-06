@@ -88,6 +88,26 @@ async function createAccount(event, setter) {
   }
 }
 
+async function logoff(setter) {
+  // Request url
+  const url = "http://localhost:5000/users/logoff";
+  try {
+    // The PUT request
+    let response = await fetch(url, {
+      method: "PUT", 
+      credentials : "same-origin"
+    });
+    if (!response.ok) {
+      throw new Error(`Response status: ${response.status}, ${response.statusText}`);
+    }
+    // Clear the fields if successful
+    setter("Log off successful!");
+  } catch (error) {
+    console.error(error.message);
+    setter(error.message);
+  }
+}
+
 function Fields({buttonName, onSubmit, email = false}) {
   if (email) {
     var emailInput = (<input name="email" type="text" placeholder="email"></input>)
@@ -130,6 +150,8 @@ function App() {
 
             <div className="message" id="login error">{loginError}</div>
             <Fields buttonName="Login"          onSubmit={(e) => lambda(e,login,setLoginError)}></Fields>
+
+      <button type="button" onClick={() => logoff(setLoginError)}>Logoff</button>
 
             <br/>
             <button id="debug" onClick={() => getUsers(setUsers)}>Fetch users</button>

@@ -58,6 +58,17 @@ def login(
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+    
+
+@router.put("/logoff")
+def logoff(session : str = Cookie(None)):
+    try:
+        if (not task.revoke_session(session)):
+            raise HTTPException(status_code=401, detail="invalid session token")
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 @router.get("/{username}")

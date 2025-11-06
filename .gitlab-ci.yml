@@ -1,5 +1,5 @@
 image:
-  name: node:18
+  name: node:lts-alpine
 
 services:
   - postgres:17

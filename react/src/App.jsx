@@ -1,7 +1,9 @@
-import { useState, useEffect } from 'react'
-import './App.css'
-import TaskManager from './components/TaskManager'
-import AddTask from './components/AddTask'
+import { useState, useEffect } from 'react';
+import './App.css';
+import TaskManager from './components/TaskManager';
+import AddTask from './components/AddTask';
+import NavigationBanner from './components/NavigationBanner';
+import AdminPage from './components/AdminPage';
 
 async function getUsers(setter) {
   const url = "http://localhost:5000/users";
@@ -24,7 +26,7 @@ async function getUsers(setter) {
   }
 }
 
-async function login(event, setter, viewSetter) {
+async function login(event, setter, viewSetter, adminSetter) {
   // User input field values
   let username = event.target.elements.username.value.trim();
   let password = event.target.elements.password.value.trim();
@@ -40,6 +42,15 @@ async function login(event, setter, viewSetter) {
     event.target.reset();
     setter("Login successful!");
     viewSetter("tasks");
+    
+    // Checking for admin status
+    let admin_url = "http://localhost:5000/users/admin"
+    let admin_response = await fetch(admin_url, { credentials : 'include' });
+    if (!admin_response.ok) {
+      adminSetter(false);
+    } else {
+      adminSetter(true);
+    }
   } catch (error) {
     console.error(error.message);
     setter(error.message);
@@ -128,29 +139,50 @@ function Fields({buttonName, onSubmit, email = false}) {
 }
 
 function App() {
-  let lambda = (e, func, setter, viewSetter) => {e.preventDefault(); func(e, setter,viewSetter);};
+  let lambda_log_on = (e, func, errorSetter, viewSetter, adminSetter) => {e.preventDefault(); func(e, errorSetter,viewSetter,adminSetter);};
+  let lambda = (e, func, errorSetter) => {e.preventDefault(); func(e, errorSetter);};
 
   var [accountError, setAccountError] = useState("");
   var [loginError, setLoginError] = useState("");
   var [users, setUsers] = useState("");
   var [currentView, setCurrentView] = useState("account");
+  var [isAdmin, setIsAdmin] = useState(false);
 
   function renderView() {
     switch(currentView) {
       case "tasks":
-        return <TaskManager onNavigateToAddTask={() => setCurrentView("addTask")} viewSetter={setCurrentView} />;
+        return (
+          <>
+            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin}/>
+            <TaskManager onNavigateToAddTask={() => setCurrentView("addTask")} viewSetter={setCurrentView} />
+          </>
+        );
       case "addTask":
-        return <AddTask onNavigateBack={() => setCurrentView("tasks")} />;
-      case "users":
+        return (
+          <>
+            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin}/>
+            <AddTask onNavigateBack={() => setCurrentView("tasks")} />
+          </>
+        );
+      case "admin":
+        return (
+          <>
+            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin}/>
+            <AdminPage/>
+          </>
+        )
+
+      case "account":
       default:
         return (
           <>
+            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin}/>
             <h1>Account Page</h1>
             <div className="message" id="account error">{accountError}</div>
             <Fields buttonName="Create Account" onSubmit={(e) => lambda(e,createAccount,setAccountError)} email={true}></Fields>
 
             <div className="message" id="login error">{loginError}</div>
-            <Fields buttonName="Login"          onSubmit={(e) => lambda(e,login,setLoginError,setCurrentView)}></Fields>
+            <Fields buttonName="Login"          onSubmit={(e) => lambda_log_on(e,login,setLoginError,setCurrentView,setIsAdmin)}></Fields>
 
       <button type="button" onClick={() => logoff(setLoginError)}>Logoff</button>
 

@@ -3,10 +3,9 @@ from src.db import task
 from pydantic import BaseModel
 from typing import Optional
 from datetime import datetime
+from src.api.swen610_api_utils import invalid
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
-
-invalid = HTTPException(status_code=401,detail="Invalid credentials")
 
 class TaskCreate(BaseModel):
     title: str

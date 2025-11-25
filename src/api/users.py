@@ -12,8 +12,12 @@ def test(session : str = Cookie(None)):
 
 # --- Users ---
 @router.get("")
-def get_users():
+def get_users(session : str = Cookie()):
     try:
+        # Only admins should be allowed access to all users
+        user = task.get_user_from_session(session)
+        if (not is_admin(user)):
+            raise invalid
         rows = task.get_all_users()
         # rows: [(username,email,created_at,role,suspended,suspend_expire), ...]
         return [
@@ -40,6 +44,14 @@ def new_user(user : User):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
     
+
+@router.get("/admin")
+def is_admin(session : str = Cookie()):
+    user = task.get_user_from_session(session)
+    admin = task.is_admin(user)
+    if (not admin):
+        raise invalid
+
 
 @router.get("/login")
 def login(

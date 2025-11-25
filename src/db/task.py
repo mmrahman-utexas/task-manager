@@ -109,6 +109,24 @@ def get_user(username : str) -> tuple:
     return result
 
 
+def is_admin(username : str) -> bool:
+    """
+    Returns whether the current user is an admin
+
+    Args:
+        username (str): the username
+
+    Returns:
+        bool: whether the current user is an admin
+    """
+    sql = \
+        'SELECT COUNT(*) FROM users '\
+        'WHERE username = %(username)s '\
+        'AND role = \'admin\''
+    count, = exec_get_one(sql,{'username' : username})
+    return count > 0
+
+
 def login(username : str, password : str) -> bool:
     """
     Returns True if the username and password match the database, False otherwise

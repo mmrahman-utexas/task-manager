@@ -32,3 +32,12 @@
   width: 100vw;
   height: 1em;
 }
+
+#refresh {
+  float: right;
+}
+
+.adminActions>* {
+  width: 75%;
+  margin-top:0.15em;
+}

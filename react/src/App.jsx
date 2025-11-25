@@ -5,26 +5,7 @@ import AddTask from './components/AddTask';
 import NavigationBanner from './components/NavigationBanner';
 import AdminPage from './components/AdminPage';
 
-async function getUsers(setter) {
-  const url = "http://localhost:5000/users";
-  try {
-    let response = await fetch(url);
-    if (!response.ok) {
-      throw new Error(`Response status: ${response.status}`);
-    }
 
-    const result = await response.json();
-    console.log(result);
-    // Stringifying and sprucing up
-    setter(JSON.stringify(result)
-      .replace("},","},\n")
-      .replace("[","")
-      .replace("]",""));
-  } catch (error) {
-    console.error(error.message);
-    setter(error.message);
-  }
-}
 
 async function login(event, setter, viewSetter, adminSetter) {
   // User input field values
@@ -144,9 +125,24 @@ function App() {
 
   var [accountError, setAccountError] = useState("");
   var [loginError, setLoginError] = useState("");
-  var [users, setUsers] = useState("");
   var [currentView, setCurrentView] = useState("account");
   var [isAdmin, setIsAdmin] = useState(false);
+
+  let checkAdmin = async () => {
+    try {
+      const url = "http://localhost:5000/users/admin";
+      let response = await fetch(url, { credentials : 'include' });
+      if (response.ok) {
+        setIsAdmin(true);
+      } else {
+        setIsAdmin(false);
+      }
+    } catch (error) {
+
+    }
+  }
+
+  useEffect(() => {checkAdmin();},[]);
 
   function renderView() {
     switch(currentView) {
@@ -185,15 +181,6 @@ function App() {
             <Fields buttonName="Login"          onSubmit={(e) => lambda_log_on(e,login,setLoginError,setCurrentView,setIsAdmin)}></Fields>
 
       <button type="button" onClick={() => logoff(setLoginError)}>Logoff</button>
-
-            <br/>
-            <button id="debug" onClick={() => getUsers(setUsers)}>Fetch users</button>
-            <div id="users" className="message">{users}</div>
-            
-            <br/>
-            <button onClick={() => setCurrentView("tasks")} style={{marginTop: '20px'}}>
-              Go to Task Manager
-            </button>
           </>
         );
     }

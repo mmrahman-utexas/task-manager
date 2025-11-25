@@ -88,7 +88,9 @@ def get_all_users() -> list:
     Returns:
         list: [(username,email,created_at,role,suspended,suspend_expire),...]
     """
-    sql = 'SELECT username,email,created_at,role,suspended,suspend_expire FROM users'
+    sql = 'SELECT username,email,created_at,role,suspended,'\
+          'suspend_expire FROM users\n'\
+          'ORDER BY username ASC'
     result = exec_get_all(sql)
     return result
 

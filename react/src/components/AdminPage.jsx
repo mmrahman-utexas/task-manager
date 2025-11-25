@@ -1,27 +1,68 @@
-import { useState } from "react";
-import { Container } from "reactstrap";
+import { useEffect, useState } from "react";
+import { Badge, Button, ButtonGroup, Container, Table } from "reactstrap";
+import { IoIosRefresh } from "react-icons/io";
 
 
-export default function AdminPage() {
+
+export default function AdminPage({ onSuspend }) {
     const [users, setUsers] = useState([]);
+
+    async function getUsers() {
+        const url = "http://localhost:5000/users";
+        try {
+            let response = await fetch(url, { credentials : 'include' });
+            if (!response.ok) {
+            throw new Error(`Response status: ${response.status}`);
+            }
+
+            var result = await response.json();
+            setUsers(result);
+        } catch (error) {
+            console.error(error.message);
+        }
+    }
+
+    useEffect(() => {getUsers();},[]);
 
     return (
         <>
             <Container className="task-container">
                 <h1>Admin</h1>
-
+                <Button id="refresh" onClick={() => getUsers()}><IoIosRefresh /></Button>
+                <Table hover striped>
+                    <thead>
+                        <tr>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>Member Since</th>
+                            <th>Role</th>
+                            <th>Suspended?</th>
+                            <th>Suspended Until</th>
+                            <th>Admin</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {users.map((user) =>
+                        <tr>
+                            <th scope="row">{user.username}</th>
+                            <td>{user.email}</td>
+                            <td>{user.created_at}</td>
+                            <td>{user.role}</td>
+                            <td><Badge>{(user.suspended ? "No" : "Yes")}</Badge></td>
+                            <td>{user.suspend_expire}</td>
+                            <td>
+                                <ButtonGroup>
+                                    <Button>Suspend</Button>
+                                    <Button>Ban</Button>
+                                    <Button>Promote</Button>
+                                </ButtonGroup>
+                            </td>
+                        </tr>
+                        )}
+                    </tbody>
+                </Table>
             </Container>
         </>
     )
 
-}
-
-async function getUsers() {
-    const url = "http://localhost:5000/users/";
-    try {
-        let response = await fetch(url, { credentials : 'include'});
-        console.log(response.body);
-    } catch (error) {
-        console.error(error.message);
-    }
 }

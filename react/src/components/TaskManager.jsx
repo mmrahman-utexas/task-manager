@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import '../styles/TaskManager.css';
 
-function TaskManager({ onNavigateToAddTask }) {
+function TaskManager({ onNavigateToAddTask, viewSetter }) {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -61,6 +61,9 @@ function TaskManager({ onNavigateToAddTask }) {
           ))}
         </div>
       </div>
+      <button onClick={() => viewSetter("users")} className="primary-btn">
+        Account Page
+      </button>
     </div>
   );
 }

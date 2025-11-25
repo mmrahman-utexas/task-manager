@@ -676,7 +676,7 @@ def delete_group(group_id : int) -> None:
 ###########################################################################
 
 ###########################################################################
-#region functions
+#region sessions
 ###########################################################################
 def create_session(username : str, timestamp : datetime.datetime = datetime.datetime.now()) -> str:
     """

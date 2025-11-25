@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Cookie, HTTPException
 from src.db import task
 from pydantic import BaseModel
 from typing import Optional
@@ -6,6 +6,7 @@ from datetime import datetime
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 
+invalid = HTTPException(status_code=401,detail="Invalid credentials")
 
 class TaskCreate(BaseModel):
     title: str
@@ -20,9 +21,12 @@ class TaskCreate(BaseModel):
 
 # --- Tasks ---
 @router.get("")
-def get_tasks():
+def get_tasks(session : str = Cookie()):
     try:
-        rows = task.get_all_tasks()
+        user = task.get_user_from_session(session)
+        if user is None:
+            raise invalid
+        rows = task.get_all_visible_tasks(user)
         # tasks: (id,title,description,list_id,status,assigned_to,created_by,created_at,priority,due_date[,tags])
         def task_to_dict(t):
             # t may include tags as last element if add_tags_to_tasks appended it; handle gracefully

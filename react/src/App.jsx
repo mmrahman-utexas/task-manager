@@ -24,22 +24,22 @@ async function getUsers(setter) {
   }
 }
 
-async function login(event, setter) {
+async function login(event, setter, viewSetter) {
   // User input field values
   let username = event.target.elements.username.value.trim();
   let password = event.target.elements.password.value.trim();
   // Request url
   const url = `http://localhost:5000/users/login?username=${username}&password=${password}`;
-  console.log(url);
   try {
     // The GET request
-    let response = await fetch(url);
+    let response = await fetch(url, { credentials : 'include' });
     if (!response.ok) {
       throw new Error(`Response status: ${response.status}, ${response.statusText}`);
     }
     // Clear the fields if successful
     event.target.reset();
     setter("Login successful!");
+    viewSetter("tasks");
   } catch (error) {
     console.error(error.message);
     setter(error.message);
@@ -95,7 +95,7 @@ async function logoff(setter) {
     // The PUT request
     let response = await fetch(url, {
       method: "PUT", 
-      credentials : "same-origin"
+      credentials : "include"
     });
     if (!response.ok) {
       throw new Error(`Response status: ${response.status}, ${response.statusText}`);
@@ -128,7 +128,7 @@ function Fields({buttonName, onSubmit, email = false}) {
 }
 
 function App() {
-  let lambda = (e, func, setter) => {e.preventDefault(); func(e, setter);};
+  let lambda = (e, func, setter, viewSetter) => {e.preventDefault(); func(e, setter,viewSetter);};
 
   var [accountError, setAccountError] = useState("");
   var [loginError, setLoginError] = useState("");
@@ -138,9 +138,10 @@ function App() {
   function renderView() {
     switch(currentView) {
       case "tasks":
-        return <TaskManager onNavigateToAddTask={() => setCurrentView("addTask")} />;
+        return <TaskManager onNavigateToAddTask={() => setCurrentView("addTask")} viewSetter={setCurrentView} />;
       case "addTask":
         return <AddTask onNavigateBack={() => setCurrentView("tasks")} />;
+      case "users":
       default:
         return (
           <>
@@ -149,7 +150,7 @@ function App() {
             <Fields buttonName="Create Account" onSubmit={(e) => lambda(e,createAccount,setAccountError)} email={true}></Fields>
 
             <div className="message" id="login error">{loginError}</div>
-            <Fields buttonName="Login"          onSubmit={(e) => lambda(e,login,setLoginError)}></Fields>
+            <Fields buttonName="Login"          onSubmit={(e) => lambda(e,login,setLoginError,setCurrentView)}></Fields>
 
       <button type="button" onClick={() => logoff(setLoginError)}>Logoff</button>
 

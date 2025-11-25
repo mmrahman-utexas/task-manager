@@ -1,7 +1,21 @@
 from fastapi import APIRouter, HTTPException
 from src.db import task
+from pydantic import BaseModel
+from typing import Optional
+from datetime import datetime
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
+
+
+class TaskCreate(BaseModel):
+    title: str
+    description: Optional[str] = None
+    list_id: int
+    created_by: str
+    assigned_to: Optional[str] = None
+    priority: Optional[str] = None
+    status: Optional[str] = None
+    due_date: Optional[str] = None
 
 
 # --- Tasks ---
@@ -33,10 +47,10 @@ def get_tasks():
 
 
 @router.get("/{task_id}")
-def get_task(task_id: int):
+def get_task_by_id(task_id: int):
     try:
         t = task.get_task(task_id)
-        if not t:
+        if t is None:
             raise HTTPException(status_code=404, detail="Task not found")
         d = {
             "id": t[0],
@@ -53,6 +67,36 @@ def get_task(task_id: int):
         if len(t) > 10:
             d["tags"] = t[10]
         return d
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("")
+def create_task_endpoint(task_data: TaskCreate):
+    try:
+        # Parse due_date if provided
+        due_date = None
+        if task_data.due_date:
+            try:
+                due_date = datetime.fromisoformat(task_data.due_date.replace('Z', '+00:00'))
+            except:
+                raise HTTPException(status_code=400, detail="Invalid due_date format")
+        
+        # Call create_task with correct positional argument order
+        # Signature: create_task(created_by, title, list_id, description=None, priority=None, status=None, ...)
+        task_id = task.create_task(
+            created_by=task_data.created_by,  # 1st positional arg
+            title=task_data.title,            # 2nd positional arg
+            list_id=task_data.list_id,        # 3rd positional arg
+            description=task_data.description,
+            priority=task_data.priority,
+            status=task_data.status,
+            assigned_to=task_data.assigned_to,
+            due_date=due_date
+        )
+        return {"id": task_id, "status": "created"}
     except HTTPException:
         raise
     except Exception as e:

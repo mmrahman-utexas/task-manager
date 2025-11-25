@@ -1,8 +1,14 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query, Cookie
 from src.db import task
+from src.api.swen610_api_utils import *
+from fastapi.responses import JSONResponse
+from typing import Optional
 
 router = APIRouter(prefix="/users", tags=["users"])
 
+@router.get("/test")
+def test(session : str = Cookie(None)):
+    return {"session" : session}
 
 # --- Users ---
 @router.get("")
@@ -21,6 +27,46 @@ def get_users():
             }
             for u in rows
         ]
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("")
+def new_user(user : User):
+    try:
+        user.create_user()
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    
+
+@router.get("/login")
+def login(
+    username : str = Query(None),
+    password : str = Query(None)
+):
+    try:
+        if (not task.login(username, password)):
+            raise HTTPException(status_code=401, detail="invalid credentials")
+        else:
+            token = task.create_session(username)
+            response = JSONResponse(content={"message" : "session created successfully"})
+            response.set_cookie(key="session", value=token)
+            return response
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    
+
+@router.put("/logoff")
+def logoff(session : str = Cookie(None)):
+    try:
+        if (not task.revoke_session(session)):
+            raise HTTPException(status_code=401, detail="invalid session token")
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

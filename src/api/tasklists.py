@@ -1,7 +1,15 @@
 from fastapi import APIRouter, HTTPException
 from src.db import task
+from pydantic import BaseModel
+from typing import Optional
 
 router = APIRouter(prefix="/tasklists", tags=["tasklists"])
+
+
+class TaskListCreate(BaseModel):
+    name: str
+    created_by: str
+    group_id: Optional[int] = None
 
 
 # --- Lists ---
@@ -12,12 +20,12 @@ def get_lists():
         # lists: (id,created_by,name,group_id)
         return [
             {
-                "id": l[0],
-                "created_by": l[1],
-                "name": l[2],
-                "group_id": l[3],
+                "id": r[0],
+                "created_by": r[1],
+                "name": r[2],
+                "group_id": r[3]
             }
-            for l in rows
+            for r in rows
         ]
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -26,16 +34,29 @@ def get_lists():
 @router.get("/{list_id}")
 def get_list(list_id: int):
     try:
-        l = task.get_tasklist(list_id)
-        if not l:
+        r = task.get_tasklist(list_id)
+        if r is None:
             raise HTTPException(status_code=404, detail="List not found")
         return {
-            "id": l[0],
-            "created_by": l[1],
-            "name": l[2],
-            "group_id": l[3],
+            "id": r[0],
+            "created_by": r[1],
+            "name": r[2],
+            "group_id": r[3]
         }
     except HTTPException:
         raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("")
+def create_list(list_data: TaskListCreate):
+    try:
+        list_id = task.create_tasklist(
+            name=list_data.name,
+            created_by=list_data.created_by,
+            group_id=list_data.group_id
+        )
+        return {"id": list_id, "status": "created"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

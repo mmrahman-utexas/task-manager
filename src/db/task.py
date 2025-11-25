@@ -1,6 +1,10 @@
 from src.db.swen610_db_utils import *
+from src.api.swen610_api_utils import ph # Password hasher
 import os
 import datetime
+import secrets
+
+SESSION_DURATION = 1800 # 30 minutes (in seconds)
 
 ###########################################################################
 #region tables
@@ -26,6 +30,10 @@ def rebuild_tables():
     
     conn.commit()
     conn.close()
+    
+    # Seed with a default user and list for testing
+    create_user('admin', ph.hash('admin123'), email='admin@example.com', role='admin')
+    create_tasklist(created_by='admin', name='Default List', id=1)
 
 ###########################################################################
 #endregion
@@ -99,6 +107,25 @@ def get_user(username : str) -> tuple:
           'WHERE username = %(username)s'
     result = exec_get_one(sql,{'username' : username})
     return result
+
+
+def login(username : str, password : str) -> bool:
+    """
+    Returns True if the username and password match the database, False otherwise
+
+    Args:
+        username (str): the username
+        password (str): the password
+
+    Returns:
+        bool: whether the login is successful
+    """
+    try:
+        sql = 'SELECT password_hash FROM users WHERE username = %(username)s'
+        pass_hash, = exec_get_one(sql, {'username' : username})
+        return ph.verify(pass_hash, password)
+    except:
+        return False
 
 
 def update_user(username : str,
@@ -643,6 +670,87 @@ def delete_group(group_id : int) -> None:
     """
     sql = 'DELETE FROM groups WHERE id = %(group_id)s'
     exec_commit(sql,{'group_id' : group_id})
+
+###########################################################################
+#endregion
+###########################################################################
+
+###########################################################################
+#region functions
+###########################################################################
+def create_session(username : str, timestamp : datetime.datetime = datetime.datetime.now()) -> str:
+    """
+    Creates a new session key
+
+    Args:
+        username (str): the username
+
+    Returns:
+        str: the generated session key
+    """
+    token = secrets.token_urlsafe(32)
+    expires_at = timestamp + datetime.timedelta(seconds=SESSION_DURATION)
+    exec_commit(
+        'INSERT INTO sessions(session_id,username,created_at,last_used_at,expires_at) '\
+        'VALUES(%(token)s,%(username)s,%(timestamp)s,%(timestamp)s,%(expires_at)s)',
+        {'token' : token, 'username' : username,
+         'timestamp' : timestamp, 'expires_at' : expires_at}
+    )
+    return token
+
+
+def verify_session(session : str, timestamp : datetime.datetime = datetime.datetime.now()) -> bool:
+    """
+    Returns whether the session key is still valid
+
+    Args:
+        session (str): the session key
+        timestamp (datetime.datetime): the timestamp at which to check the session key
+
+    Returns:
+        bool: whether the session key is still valid
+    """
+    sql = \
+        'SELECT COUNT(*) FROM sessions \n' \
+        'WHERE session_id = %(session)s \n' \
+        'AND expires_at < %(timestamp)s \n' \
+        'AND (revoked_at IS NULL OR revoked_at < %(timestamp)s)'
+    count, = exec_get_one(sql, {"session" : session, "timestamp" : timestamp})
+    return count > 0
+
+
+def revoke_session(session : str, timestamp : datetime.datetime = datetime.datetime.now()) -> bool:
+    """
+    Revokes a session
+
+    Args:
+        session (str): the session key
+    """
+    if (exec_get_one('SELECT 1 FROM sessions WHERE session_id = %(session)s', 
+                     {"session" : session}) is None):
+        return False
+    sql = 'UPDATE sessions SET revoked_at = %(timestamp)s WHERE session_id = %(session)s'
+    exec_commit(sql, {"timestamp" : timestamp, "session" : session})
+    return True
+
+
+def get_user_from_session(session : str, timestamp : datetime.datetime = datetime.datetime.now()) -> str:
+    """
+    Returns the username from the session key (if still valid)
+
+    Args:
+        session (str): the session key
+        timestamp (datetime.datetime, optional): The time to verify the session key. Defaults to datetime.datetime.now().
+
+    Returns:
+        str: the username if the session is still valid, None otherwise
+    """
+    if (not verify_session(session, timestamp)):
+        return None
+    
+    sql = 'SELECT username FROM sessions WHERE session_id = %(session)s'
+    username, = exec_get_one(sql, {"session" : session})
+    return username
 
 ###########################################################################
 #endregion

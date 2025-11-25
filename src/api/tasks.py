@@ -46,6 +46,8 @@ def get_tasks(session : str = Cookie()):
                 base["tags"] = t[10]
             return base
         return [task_to_dict(t) for t in rows]
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

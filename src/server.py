@@ -27,18 +27,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# app = FastAPI(lifespan=lifespan)
-
-# origins = [
-#     "http://localhost:5173"
-# ]
-
-# app.add_middleware(
-#     CORSMiddleware,
-#     allow_origins=origins,
-#     allow_methods=["*"]
-# )
-
 
 # --- Hello World ---
 @app.get("/")

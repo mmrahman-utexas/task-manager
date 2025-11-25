@@ -713,7 +713,7 @@ def verify_session(session : str, timestamp : datetime.datetime = datetime.datet
     sql = \
         'SELECT COUNT(*) FROM sessions \n' \
         'WHERE session_id = %(session)s \n' \
-        'AND expires_at < %(timestamp)s \n' \
+        'AND expires_at > %(timestamp)s \n' \
         'AND (revoked_at IS NULL OR revoked_at < %(timestamp)s)'
     count, = exec_get_one(sql, {"session" : session, "timestamp" : timestamp})
     return count > 0
@@ -772,7 +772,8 @@ def get_all_visible_tasks(username : str) -> list:
     """
     gids = exec_get_all('SELECT group_id FROM rosters WHERE username = %(username)s',
                         {'username' : username})
-    gids, = [list(row) for row in zip(*gids)]
+    if (gids != []):
+        gids, = [list(row) for row in zip(*gids)]
 
     sql = \
     'SELECT t.* FROM tasks AS t \n'\

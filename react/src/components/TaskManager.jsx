@@ -12,7 +12,7 @@ function TaskManager({ onNavigateToAddTask, viewSetter }) {
 
   async function loadTasks() {
     try {
-      const response = await fetch('http://localhost:5000/tasks');
+      const response = await fetch('http://localhost:5000/tasks', { credentials : "include" });
       if (!response.ok) {
         throw new Error('Failed to fetch tasks');
       }

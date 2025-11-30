@@ -10,6 +10,7 @@ from contextlib import asynccontextmanager
 from src.api.users import router as users_router
 from src.api.tasks import router as tasks_router
 from src.api.tasklists import router as tasklists_router
+from src.api.tags import router as tags_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -57,3 +58,4 @@ def version():
 app.include_router(users_router)
 app.include_router(tasks_router)
 app.include_router(tasklists_router)
+app.include_router(tags_router)

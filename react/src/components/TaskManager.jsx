@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import '../styles/TaskManager.css';
 
-function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, onNavigateToCreateList, viewSetter }) {
+function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, onNavigateToCreateList, onNavigateToCreateTag, viewSetter }) {
   const [tasks, setTasks] = useState([]);
   const [taskLists, setTaskLists] = useState({});
   const [loading, setLoading] = useState(true);
@@ -56,6 +56,9 @@ function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, onNavigateTo
         </button>
         <button onClick={onNavigateToCreateList} className="primary-btn">
           Create Tasklist
+        </button>
+        <button onClick={onNavigateToCreateTag} className="primary-btn">
+          Create Tag
         </button>
         <button onClick={() => viewSetter("users")} className="primary-btn">
           Account Page

@@ -4,6 +4,7 @@ import TaskManager from './components/TaskManager';
 import AddTask from './components/AddTask';
 import TaskDetail from './components/TaskDetail';
 import CreateTaskList from './components/CreateTaskList';
+import CreateTag from './components/CreateTag';
 import NavigationBanner from './components/NavigationBanner';
 import AdminPage from './components/AdminPage';
 
@@ -160,6 +161,7 @@ function App() {
                 setCurrentView("taskDetail");
               }}
               onNavigateToCreateList={() => setCurrentView("createList")}
+              onNavigateToCreateTag={() => setCurrentView("createTag")}
               viewSetter={setCurrentView} 
             />
           </>
@@ -176,6 +178,13 @@ function App() {
           <>
             <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin}/>
             <CreateTaskList onNavigateBack={() => setCurrentView("tasks")} />
+          </>
+        );
+      case "createTag":
+        return (
+          <>
+            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin}/>
+            <CreateTag onNavigateBack={() => setCurrentView("tasks")} />
           </>
         );
       case "taskDetail":

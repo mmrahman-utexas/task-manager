@@ -60,8 +60,11 @@ def get_tasks(session : str = Cookie()):
 
 
 @router.get("/{task_id}")
-def get_task_by_id(task_id: int):
+def get_task_by_id(task_id: int, session: str = Cookie()):
     try:
+        user = task.get_user_from_session(session)
+        if user is None:
+            raise invalid
         t = task.get_task(task_id)
         if t is None:
             raise HTTPException(status_code=404, detail="Task not found")
@@ -87,8 +90,13 @@ def get_task_by_id(task_id: int):
 
 
 @router.post("")
-def create_task_endpoint(task_data: TaskCreate):
+def create_task_endpoint(task_data: TaskCreate, session: str = Cookie()):
     try:
+        # Verify user has permission to create
+        user = task.get_user_from_session(session)
+        if user is None:
+            raise invalid
+        
         # Parse due_date if provided
         due_date = None
         if task_data.due_date:

@@ -38,6 +38,52 @@ def get_users(session : str = Cookie()):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# --- Users ---
+@router.put("/suspend/{user}")
+def get_users(user : str, session : str = Cookie(), 
+              until : datetime.datetime = Query(None), 
+              unsuspend : bool = Query(False)):
+    try:
+        # Only admins should be allowed to suspend
+        admin = task.get_user_from_session(session)
+        if (not task.is_admin(admin)):
+            raise invalid
+        
+        user = user.replace("%20"," ")
+        if (unsuspend):
+            task.unsuspend_user(user)
+        else:
+            if (until is None):
+                task.suspend_user(user)
+            else:
+                task.suspend_user(user, until)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# --- Users ---
+@router.put("/ban/{user}")
+def get_users(user : str, session : str = Cookie(), 
+              unban : bool = Query(False)):
+    try:
+        # Only admins should be allowed to suspend
+        admin = task.get_user_from_session(session)
+        if (not task.is_admin(admin)):
+            raise invalid
+        
+        user = user.replace("%20"," ")
+        if (unban):
+            task.unban_user(user)
+        else:
+            task.ban_user(user)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @router.post("")
 def new_user(user : User):
     try:

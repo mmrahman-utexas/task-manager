@@ -104,7 +104,7 @@ def get_user(username : str) -> tuple:
         username(str): the username
     
     Returns:
-        tuple: (username,email,created_at,role,suspended,suspend_expire)
+        tuple: (username,email,created_at,role,suspended,suspend_expire,banned)
     """
     sql = 'SELECT username,email,created_at,role,suspended,suspend_expire,banned FROM users \n'\
           'WHERE username = %(username)s'

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import './App.css';
 import TaskManager from './components/TaskManager';
 import AddTask from './components/AddTask';
+import TaskViewEdit from './components/TaskViewEdit';
 import NavigationBanner from './components/NavigationBanner';
 import AdminPage from './components/AdminPage';
 
@@ -150,7 +151,11 @@ function App() {
         return (
           <>
             <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin}/>
-            <TaskManager onNavigateToAddTask={() => setCurrentView("addTask")} viewSetter={setCurrentView} />
+            <TaskManager 
+              onNavigateToAddTask={() => setCurrentView("addTask")} 
+              onNavigateToViewEdit={() => setCurrentView("viewEdit")}
+              viewSetter={setCurrentView} 
+            />
           </>
         );
       case "addTask":
@@ -158,6 +163,13 @@ function App() {
           <>
             <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin}/>
             <AddTask onNavigateBack={() => setCurrentView("tasks")} />
+          </>
+        );
+      case "viewEdit":
+        return (
+          <>
+            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin}/>
+            <TaskViewEdit onNavigateBack={() => setCurrentView("tasks")} />
           </>
         );
       case "admin":

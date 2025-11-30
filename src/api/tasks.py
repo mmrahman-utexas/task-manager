@@ -17,6 +17,14 @@ class TaskCreate(BaseModel):
     status: Optional[str] = None
     due_date: Optional[str] = None
 
+class TaskUpdate(BaseModel):
+    title: str
+    description: Optional[str] = None
+    status: Optional[str] = None
+    priority: Optional[str] = None
+    assigned_to: Optional[str] = None
+    due_date: Optional[str] = None
+
 
 # --- Tasks ---
 @router.get("")
@@ -102,6 +110,40 @@ def create_task_endpoint(task_data: TaskCreate):
             due_date=due_date
         )
         return {"id": task_id, "status": "created"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.put("/{task_id}")
+def update_task_endpoint(task_id: int, task_data: TaskUpdate, session: str = Cookie()):
+    try:
+        # Verify user has permission to edit
+        user = task.get_user_from_session(session)
+        if user is None:
+            raise invalid
+        
+        # Parse due_date if provided
+        due_date = None
+        if task_data.due_date:
+            try:
+                due_date = datetime.fromisoformat(task_data.due_date.replace('Z', '+00:00'))
+            except:
+                raise HTTPException(status_code=400, detail="Invalid due_date format")
+        
+        # Update the task
+        task.update_task(
+            task_id=task_id,
+            title=task_data.title,
+            description=task_data.description,
+            priority=task_data.priority,
+            status=task_data.status,
+            assigned_to=task_data.assigned_to,
+            due_date=due_date
+        )
+        
+        return {"id": task_id, "status": "updated"}
     except HTTPException:
         raise
     except Exception as e:

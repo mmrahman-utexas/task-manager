@@ -5,6 +5,7 @@ import datetime
 import secrets
 
 SESSION_DURATION = 1800 # 30 minutes (in seconds)
+DEFAULT_SUSPEND_DURATION = datetime.timedelta(weeks=1)
 
 ###########################################################################
 #region tables
@@ -89,7 +90,7 @@ def get_all_users() -> list:
         list: [(username,email,created_at,role,suspended,suspend_expire),...]
     """
     sql = 'SELECT username,email,created_at,role,suspended,'\
-          'suspend_expire FROM users\n'\
+          'suspend_expire,banned FROM users\n'\
           'ORDER BY username ASC'
     result = exec_get_all(sql)
     return result
@@ -105,7 +106,7 @@ def get_user(username : str) -> tuple:
     Returns:
         tuple: (username,email,created_at,role,suspended,suspend_expire)
     """
-    sql = 'SELECT username,email,created_at,role,suspended,suspend_expire FROM users \n'\
+    sql = 'SELECT username,email,created_at,role,suspended,suspend_expire,banned FROM users \n'\
           'WHERE username = %(username)s'
     result = exec_get_one(sql,{'username' : username})
     return result
@@ -171,6 +172,60 @@ def update_user(username : str,
     sql = make_update_sql(dct,'users','username')
 
     exec_commit(sql,dct)
+
+
+def suspend_user(username : str, until : datetime.datetime = datetime.datetime.now() + DEFAULT_SUSPEND_DURATION) -> None:
+    """
+    Suspends the user until `until`
+
+    Args:
+        username (str): the user to suspend
+    """
+    sql = 'UPDATE users SET \n'\
+        'suspended = TRUE, \n'\
+        'suspend_expire = %(until)s \n'\
+        'WHERE username = %(username)s'
+    exec_commit(sql, {"username":username,"until":until})
+
+
+def unsuspend_user(username : str) -> None:
+    """
+    Unsuspends the user
+
+    Args:
+        username (str): the user to unsuspend
+    """
+    sql = 'UPDATE users SET \n'\
+        'suspended = FALSE, \n'\
+        'suspend_expire = NULL \n'\
+        'WHERE username = %(username)s'
+    exec_commit(sql, {"username":username})
+
+
+def ban_user(username : str) -> None:
+    """
+    Bans the user
+
+    Args:
+        username (str): the user to ban
+    """
+    sql = 'UPDATE users SET \n'\
+        'banned = TRUE \n'\
+        'WHERE username = %(username)s'
+    exec_commit(sql, {"username":username})
+
+
+def unban_user(username : str) -> None:
+    """
+    Unbans the user
+
+    Args:
+        username (str): the user to unban
+    """
+    sql = 'UPDATE users SET \n'\
+        'banned = FALSE \n'\
+        'WHERE username = %(username)s'
+    exec_commit(sql, {"username":username})
 
 
 def delete_user(username : str) -> None:
@@ -721,7 +776,7 @@ def create_session(username : str, timestamp : datetime.datetime = datetime.date
 
 def verify_session(session : str, timestamp : datetime.datetime = datetime.datetime.now()) -> bool:
     """
-    Returns whether the session key is still valid
+    Returns whether the session key is still valid (and the user is not banned)
 
     Args:
         session (str): the session key
@@ -731,11 +786,18 @@ def verify_session(session : str, timestamp : datetime.datetime = datetime.datet
         bool: whether the session key is still valid
     """
     sql = \
-        'SELECT COUNT(*) FROM sessions \n' \
+        'SELECT username FROM sessions \n' \
         'WHERE session_id = %(session)s \n' \
         'AND expires_at > %(timestamp)s \n' \
         'AND (revoked_at IS NULL OR revoked_at < %(timestamp)s)'
-    count, = exec_get_one(sql, {"session" : session, "timestamp" : timestamp})
+    username = exec_get_one(sql, {"session" : session, "timestamp" : timestamp})
+    if (username is None):
+        return False
+    else:
+        username = username[0]
+    
+    check_banned_sql ='SELECT COUNT(*) FROM users WHERE username = %(username)s AND NOT banned'
+    count, = exec_get_one(check_banned_sql, {"username" : username})
     return count > 0
 
 

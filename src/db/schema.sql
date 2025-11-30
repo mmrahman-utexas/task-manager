@@ -43,6 +43,7 @@ CREATE TABLE users (
   role            role        DEFAULT 'user' NOT NULL,
   suspended       BOOLEAN     DEFAULT FALSE NOT NULL,
   suspend_expire  TIMESTAMP,
+  banned          BOOLEAN     DEFAULT FALSE NOT NULL,
   CHECK(username != ''),
   CHECK(email != '')
 );

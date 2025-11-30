@@ -28,6 +28,7 @@ def get_users(session : str = Cookie()):
                 "role": u[3],
                 "suspended": u[4],
                 "suspend_expire": u[5].isoformat() if u[5] else None,
+                "banned" : u[6]
             }
             for u in rows
         ]

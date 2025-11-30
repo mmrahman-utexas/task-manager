@@ -58,7 +58,7 @@ class TestTask(unittest.TestCase):
         result = exec_get_all('SELECT * FROM users WHERE username = \'Jane Doe\'')
         self.assertEqual([('Jane Doe','password2','jad1111@rit.edu',
                            datetime.date(2025,1,1),'admin',True,
-                           datetime.datetime(2026,6,15,12,0,0))],result,
+                           datetime.datetime(2026,6,15,12,0,0),False)],result,
                             "create a new user with additional arguments")
         
 
@@ -69,7 +69,7 @@ class TestTask(unittest.TestCase):
 
         create_user('Jack','password3','jack@rit.edu',created_at=datetime.date(2025,1,1))
         result = get_user('Jack')
-        self.assertEqual(('Jack','jack@rit.edu',datetime.date(2025,1,1),'user',False,None),result,
+        self.assertEqual(('Jack','jack@rit.edu',datetime.date(2025,1,1),'user',False,None,False),result,
                          "get a single user")
         
 
@@ -86,7 +86,7 @@ class TestTask(unittest.TestCase):
         result = exec_get_all('SELECT * FROM users WHERE username = \'Jane Doe\'')
         self.assertEqual([('Jane Doe','password2','jad1111@rit.edu',
                            datetime.date(2025,1,1),'admin',True,
-                           datetime.datetime(2026,6,15,12,0,0))],result,
+                           datetime.datetime(2026,6,15,12,0,0),False)],result,
                             "update a user with arguments")
         
         update_user(
@@ -96,8 +96,37 @@ class TestTask(unittest.TestCase):
         result = exec_get_all('SELECT * FROM users WHERE username = \'Jane Doe\'')
         self.assertEqual([('Jane Doe','password2','daj2222@rit.edu',
                            datetime.date(2025,1,1),'admin',True,
-                           datetime.datetime(2026,6,15,12,0,0))],result,
+                           datetime.datetime(2026,6,15,12,0,0),False)],result,
                             "update a user with a subset of arguments")
+        
+
+    def test_suspend_and_ban(self):
+        """(Un)suspend and (un)ban users"""
+        result_suspend,result_time = exec_get_one('SELECT suspended,suspend_expire FROM users WHERE username = \'John Doe\'')
+        self.assertFalse(result_suspend)
+        self.assertIsNone(result_time)
+
+        suspend_user('John Doe')
+        result_suspend,result_time = exec_get_one('SELECT suspended,suspend_expire FROM users WHERE username = \'John Doe\'')
+        self.assertTrue(result_suspend)
+        self.assertIsNotNone(result_time)
+        
+        unsuspend_user('John Doe')
+        result_suspend,result_time = exec_get_one('SELECT suspended,suspend_expire FROM users WHERE username = \'John Doe\'')
+        self.assertFalse(result_suspend)
+        self.assertIsNone(result_time)
+
+
+        result, = exec_get_one('SELECT banned FROM users WHERE username = \'John Doe\'')
+        self.assertFalse(result)
+
+        ban_user('John Doe')
+        result, = exec_get_one('SELECT banned FROM users WHERE username = \'John Doe\'')
+        self.assertTrue(result)
+        
+        unban_user('John Doe')
+        result, = exec_get_one('SELECT banned FROM users WHERE username = \'John Doe\'')
+        self.assertFalse(result)
         
 
     def test_delete_user(self):

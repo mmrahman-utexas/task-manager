@@ -51,6 +51,7 @@ export default function AdminPage({ onSuspend }) {
                             <th>Role</th>
                             <th>Suspended?</th>
                             <th>Suspended Until</th>
+                            <th>Banned?</th>
                             <th>Admin</th>
                         </tr>
                     </thead>
@@ -63,6 +64,7 @@ export default function AdminPage({ onSuspend }) {
                             <td>{user.role}</td>
                             <td><Badge>{(user.suspended ? "Yes" : "No")}</Badge></td>
                             <td>{user.suspend_expire ? user.suspend_expire : "–––"}</td>
+                            <td><Badge>{user.banned ? "Yes" : "No"}</Badge></td>
                             <td>
                                 <ButtonGroup>
                                     <Button onClick={() => handleSuspend(user)}>{user.suspended ? "Unsuspend" : "Suspend"}</Button>

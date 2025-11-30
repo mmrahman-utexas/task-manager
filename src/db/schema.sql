@@ -38,7 +38,7 @@ CREATE TYPE status AS ENUM (
 CREATE TABLE users (
   username        VARCHAR(40) PRIMARY KEY,
   password_hash   TEXT        NOT NULL,
-  email           VARCHAR(40),
+  email           VARCHAR(40) UNIQUE NOT NULL,
   created_at      DATE        DEFAULT CURRENT_DATE,
   role            role        DEFAULT 'user' NOT NULL,
   suspended       BOOLEAN     DEFAULT FALSE NOT NULL,

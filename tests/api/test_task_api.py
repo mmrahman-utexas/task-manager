@@ -8,8 +8,10 @@ class TestTaskAPI(unittest.TestCase):
     def setUp(self):
         # Ensure DB is in a known state and seed with two users and a list/task example
         task.rebuild_tables()
-        task.create_user('John Doe','password1')
-        task.create_user('Jane Doe','password2')
+        task.delete_user('admin') # Removing admin
+        task.delete_tasklist(1)
+        task.create_user('John Doe','password1','johndoe@rit.edu')
+        task.create_user('Jane Doe','password2','janedoe@rit.edu',role='admin')
         # Create a list and a task to query
         lid = task.create_tasklist(created_by='John Doe', name='Inbox')
         self.list_id = lid
@@ -18,7 +20,8 @@ class TestTaskAPI(unittest.TestCase):
         self.task_id = tid
 
     def test_get_users(self):
-        data = get_rest_call(self, f"{BASE}/users")
+        session = task.create_session('Jane Doe')
+        data = get_rest_call(self, f"{BASE}/users", cookies={"session":session})
         usernames = {u['username'] for u in data}
         self.assertIn('John Doe', usernames)
         self.assertIn('Jane Doe', usernames)
@@ -39,7 +42,8 @@ class TestTaskAPI(unittest.TestCase):
         _ = get_rest_call(self, f"{BASE}/tasklists/999999", expected_code=404)
 
     def test_get_tasks(self):
-        tasks = get_rest_call(self, f"{BASE}/tasks")
+        session = task.create_session('John Doe')
+        tasks = get_rest_call(self, f"{BASE}/tasks", cookies={"session":session})
         self.assertTrue(any(t['id'] == self.task_id for t in tasks))
         # Optionally validate minimal fields
         the = next(t for t in tasks if t['id'] == self.task_id)

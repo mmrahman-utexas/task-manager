@@ -7,6 +7,19 @@ import { IoIosRefresh } from "react-icons/io";
 export default function AdminPage({ onSuspend }) {
     const [users, setUsers] = useState([]);
 
+    async function handleSuspend(user) {
+        
+    }
+
+    async function handleBan(user) {
+
+    }
+
+    async function handlePromote(user) {
+
+    }
+
+
     async function getUsers() {
         const url = "http://localhost:5000/users";
         try {
@@ -26,7 +39,7 @@ export default function AdminPage({ onSuspend }) {
 
     return (
         <>
-            <Container className="task-container">
+            <Container>
                 <h1>Admin</h1>
                 <Button id="refresh" onClick={() => getUsers()}><IoIosRefresh /></Button>
                 <Table hover striped>
@@ -48,13 +61,13 @@ export default function AdminPage({ onSuspend }) {
                             <td>{user.email}</td>
                             <td>{user.created_at}</td>
                             <td>{user.role}</td>
-                            <td><Badge>{(user.suspended ? "No" : "Yes")}</Badge></td>
-                            <td>{user.suspend_expire}</td>
+                            <td><Badge>{(user.suspended ? "Yes" : "No")}</Badge></td>
+                            <td>{user.suspend_expire ? user.suspend_expire : "–––"}</td>
                             <td>
                                 <ButtonGroup>
-                                    <Button>Suspend</Button>
-                                    <Button>Ban</Button>
-                                    <Button>Promote</Button>
+                                    <Button onClick={() => handleSuspend(user)}>{user.suspended ? "Unsuspend" : "Suspend"}</Button>
+                                    <Button onClick={() => handleBan(user)}>Ban</Button>
+                                    <Button onClick={() => handlePromote(user)}>Promote</Button>
                                 </ButtonGroup>
                             </td>
                         </tr>

@@ -43,7 +43,7 @@ def rebuild_tables():
 #region users
 ###########################################################################
 def create_user(username : str, password_hash : str, 
-                email : str = None, 
+                email : str, 
                 created_at : datetime.datetime = None, 
                 role : str = None, 
                 suspended : bool = False, 

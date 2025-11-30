@@ -11,10 +11,12 @@ class TestTask(unittest.TestCase):
     def setUp(self):
         """Rebuild tables and populate sample data"""
         rebuild_tables()
+        delete_user('admin') # Removing admin
+        delete_tasklist(1)
         # This lets us use 'John Doe' and 'Jane Doe' as users for any test
         # We can populate with sample data later
-        create_user('John Doe','password1')
-        create_user('Jane Doe','password2')
+        create_user('John Doe','password1', 'johndoe@rit.edu')
+        create_user('Jane Doe','password2', 'janedoe@rit.edu')
 
     
     def tearDown(self):
@@ -35,11 +37,13 @@ class TestTask(unittest.TestCase):
     def test_create_user(self):
         """Create new users"""
         rebuild_tables()
+        delete_user('admin') # Removing admin
+        delete_tasklist(1)
 
-        create_user('John Doe','password1')
+        create_user('John Doe','password1', 'johndoe@rit.edu')
         result = exec_get_all('SELECT username,password_hash,email,role,suspended,'\
                               'suspend_expire FROM users') # omitting created_at from results
-        self.assertEqual([('John Doe','password1',None,'user',False,None)],result,"create a new user")
+        self.assertEqual([('John Doe','password1', 'johndoe@rit.edu','user',False,None)],result,"create a new user")
 
 
         create_user(
@@ -63,9 +67,9 @@ class TestTask(unittest.TestCase):
         result = get_all_users()
         self.assertEqual(2,len(result),"get all users")
 
-        create_user('Jack','password3',created_at=datetime.date(2025,1,1))
+        create_user('Jack','password3','jack@rit.edu',created_at=datetime.date(2025,1,1))
         result = get_user('Jack')
-        self.assertEqual(('Jack',None,datetime.date(2025,1,1),'user',False,None),result,
+        self.assertEqual(('Jack','jack@rit.edu',datetime.date(2025,1,1),'user',False,None),result,
                          "get a single user")
         
 

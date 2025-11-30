@@ -3,6 +3,7 @@ import './App.css';
 import TaskManager from './components/TaskManager';
 import AddTask from './components/AddTask';
 import TaskDetail from './components/TaskDetail';
+import CreateTaskList from './components/CreateTaskList';
 import NavigationBanner from './components/NavigationBanner';
 import AdminPage from './components/AdminPage';
 
@@ -158,6 +159,7 @@ function App() {
                 setSelectedTaskId(taskId);
                 setCurrentView("taskDetail");
               }}
+              onNavigateToCreateList={() => setCurrentView("createList")}
               viewSetter={setCurrentView} 
             />
           </>
@@ -167,6 +169,13 @@ function App() {
           <>
             <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin}/>
             <AddTask onNavigateBack={() => setCurrentView("tasks")} />
+          </>
+        );
+      case "createList":
+        return (
+          <>
+            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin}/>
+            <CreateTaskList onNavigateBack={() => setCurrentView("tasks")} />
           </>
         );
       case "taskDetail":

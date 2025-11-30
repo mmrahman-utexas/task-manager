@@ -1,24 +1,40 @@
 import { useState, useEffect } from 'react';
 import '../styles/TaskManager.css';
 
-function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, viewSetter }) {
+function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, onNavigateToCreateList, viewSetter }) {
   const [tasks, setTasks] = useState([]);
+  const [taskLists, setTaskLists] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    loadTasks();
+    loadData();
   }, []);
 
-  async function loadTasks() {
+  async function loadData() {
     try {
-      const response = await fetch('http://localhost:5000/tasks', { credentials: 'include' });
-      if (!response.ok) {
+      // Load tasks
+      const tasksResponse = await fetch('http://localhost:5000/tasks', { credentials: 'include' });
+      if (!tasksResponse.ok) {
         throw new Error('Failed to fetch tasks');
       }
+      const tasksData = await tasksResponse.json();
       
-      const tasksData = await response.json();
+      // Load task lists
+      const listsResponse = await fetch('http://localhost:5000/tasklists', { credentials: 'include' });
+      if (!listsResponse.ok) {
+        throw new Error('Failed to fetch task lists');
+      }
+      const listsData = await listsResponse.json();
+      
+      // Create a map of list_id -> list_name
+      const listsMap = {};
+      listsData.forEach(list => {
+        listsMap[list.id] = list.name;
+      });
+      
       setTasks(tasksData);
+      setTaskLists(listsMap);
       setLoading(false);
     } catch (err) {
       setError(err.message);
@@ -37,6 +53,9 @@ function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, viewSetter }
       <div className="button-group">
         <button onClick={onNavigateToAddTask} className="primary-btn">
           Add Task
+        </button>
+        <button onClick={onNavigateToCreateList} className="primary-btn">
+          Create Tasklist
         </button>
         <button onClick={() => viewSetter("users")} className="primary-btn">
           Account Page
@@ -59,6 +78,7 @@ function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, viewSetter }
               <tr>
                 <th>ID</th>
                 <th>Title</th>
+                <th>Task List</th>
                 <th>Status</th>
                 <th>Priority</th>
                 <th>Due Date</th>
@@ -73,6 +93,7 @@ function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, viewSetter }
                 >
                   <td>{task.id}</td>
                   <td>{task.title}</td>
+                  <td>{taskLists[task.list_id] || 'Unknown'}</td>
                   <td>{task.status || 'N/A'}</td>
                   <td>{task.priority || 'N/A'}</td>
                   <td>{task.due_date ? new Date(task.due_date).toLocaleDateString() : 'N/A'}</td>

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import './App.css';
 import TaskManager from './components/TaskManager';
 import AddTask from './components/AddTask';
-import TaskViewEdit from './components/TaskViewEdit';
+import TaskDetail from './components/TaskDetail';
 import NavigationBanner from './components/NavigationBanner';
 import AdminPage from './components/AdminPage';
 
@@ -128,6 +128,7 @@ function App() {
   var [loginError, setLoginError] = useState("");
   var [currentView, setCurrentView] = useState("account");
   var [isAdmin, setIsAdmin] = useState(false);
+  var [selectedTaskId, setSelectedTaskId] = useState(null);
 
   let checkAdmin = async () => {
     try {
@@ -153,7 +154,10 @@ function App() {
             <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin}/>
             <TaskManager 
               onNavigateToAddTask={() => setCurrentView("addTask")} 
-              onNavigateToViewEdit={() => setCurrentView("viewEdit")}
+              onNavigateToTaskDetail={(taskId) => {
+                setSelectedTaskId(taskId);
+                setCurrentView("taskDetail");
+              }}
               viewSetter={setCurrentView} 
             />
           </>
@@ -165,11 +169,14 @@ function App() {
             <AddTask onNavigateBack={() => setCurrentView("tasks")} />
           </>
         );
-      case "viewEdit":
+      case "taskDetail":
         return (
           <>
             <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin}/>
-            <TaskViewEdit onNavigateBack={() => setCurrentView("tasks")} />
+            <TaskDetail 
+              taskId={selectedTaskId}
+              onNavigateBack={() => setCurrentView("tasks")} 
+            />
           </>
         );
       case "admin":

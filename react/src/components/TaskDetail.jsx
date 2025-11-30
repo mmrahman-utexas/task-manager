@@ -1,26 +1,30 @@
 import { useState, useEffect } from 'react';
 import '../styles/TaskManager.css';
 
-function TaskViewEdit({ onNavigateBack }) {
-  const [tasks, setTasks] = useState([]);
+function TaskDetail({ taskId, onNavigateBack }) {
+  const [task, setTask] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [editingTask, setEditingTask] = useState(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editData, setEditData] = useState(null);
   const [message, setMessage] = useState({ text: '', type: '' });
 
   useEffect(() => {
-    loadTasks();
-  }, []);
+    loadTask();
+  }, [taskId]);
 
-  async function loadTasks() {
+  async function loadTask() {
     try {
-      const response = await fetch('http://localhost:5000/tasks', { credentials: 'include' });
+      const response = await fetch(`http://localhost:5000/tasks/${taskId}`, { 
+        credentials: 'include' 
+      });
+      
       if (!response.ok) {
-        throw new Error('Failed to fetch tasks');
+        throw new Error('Failed to fetch task');
       }
       
-      const tasksData = await response.json();
-      setTasks(tasksData);
+      const taskData = await response.json();
+      setTask(taskData);
       setLoading(false);
     } catch (err) {
       setError(err.message);
@@ -28,22 +32,24 @@ function TaskViewEdit({ onNavigateBack }) {
     }
   }
 
-  function handleEditClick(task) {
-    setEditingTask({
+  function handleEditClick() {
+    setEditData({
       ...task,
       due_date: task.due_date ? new Date(task.due_date).toISOString().slice(0, 16) : ''
     });
+    setIsEditing(true);
     setMessage({ text: '', type: '' });
   }
 
   function handleCancelEdit() {
-    setEditingTask(null);
+    setIsEditing(false);
+    setEditData(null);
     setMessage({ text: '', type: '' });
   }
 
   function handleInputChange(e) {
     const { name, value } = e.target;
-    setEditingTask(prev => ({
+    setEditData(prev => ({
       ...prev,
       [name]: value
     }));
@@ -54,15 +60,15 @@ function TaskViewEdit({ onNavigateBack }) {
     
     try {
       const updateData = {
-        title: editingTask.title,
-        description: editingTask.description || null,
-        status: editingTask.status || null,
-        priority: editingTask.priority || null,
-        assigned_to: editingTask.assigned_to || null,
-        due_date: editingTask.due_date ? new Date(editingTask.due_date).toISOString() : null
+        title: editData.title,
+        description: editData.description || null,
+        status: editData.status || null,
+        priority: editData.priority || null,
+        assigned_to: editData.assigned_to || null,
+        due_date: editData.due_date ? new Date(editData.due_date).toISOString() : null
       };
 
-      const response = await fetch(`http://localhost:5000/tasks/${editingTask.id}`, {
+      const response = await fetch(`http://localhost:5000/tasks/${taskId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -74,8 +80,8 @@ function TaskViewEdit({ onNavigateBack }) {
 
       if (response.ok) {
         setMessage({ text: 'Task updated successfully!', type: 'success' });
-        setEditingTask(null);
-        await loadTasks();
+        setIsEditing(false);
+        await loadTask();
       } else {
         const errBody = await response.json();
         setMessage({ text: 'Error: ' + (errBody.detail || response.statusText), type: 'error' });
@@ -85,7 +91,26 @@ function TaskViewEdit({ onNavigateBack }) {
     }
   }
 
-  if (editingTask) {
+  if (loading) {
+    return (
+      <div className="task-container">
+        <div className="loading">Loading task details...</div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="task-container">
+        <div className="message error">Failed to load task: {error}</div>
+        <button onClick={onNavigateBack} className="secondary-btn">
+          Back to Tasks
+        </button>
+      </div>
+    );
+  }
+
+  if (isEditing && editData) {
     return (
       <div className="task-container">
         <h1>Edit Task</h1>
@@ -97,7 +122,7 @@ function TaskViewEdit({ onNavigateBack }) {
               type="text" 
               id="title" 
               name="title" 
-              value={editingTask.title}
+              value={editData.title}
               onChange={handleInputChange}
               required 
             />
@@ -109,7 +134,7 @@ function TaskViewEdit({ onNavigateBack }) {
               id="description" 
               name="description" 
               rows="4"
-              value={editingTask.description || ''}
+              value={editData.description || ''}
               onChange={handleInputChange}
             />
           </div>
@@ -119,7 +144,7 @@ function TaskViewEdit({ onNavigateBack }) {
             <select 
               id="status" 
               name="status"
-              value={editingTask.status || ''}
+              value={editData.status || ''}
               onChange={handleInputChange}
             >
               <option value="">Select Status</option>
@@ -134,7 +159,7 @@ function TaskViewEdit({ onNavigateBack }) {
             <select 
               id="priority" 
               name="priority"
-              value={editingTask.priority || ''}
+              value={editData.priority || ''}
               onChange={handleInputChange}
             >
               <option value="">Select Priority</option>
@@ -150,7 +175,7 @@ function TaskViewEdit({ onNavigateBack }) {
               type="text" 
               id="assigned_to" 
               name="assigned_to"
-              value={editingTask.assigned_to || ''}
+              value={editData.assigned_to || ''}
               onChange={handleInputChange}
             />
           </div>
@@ -161,7 +186,7 @@ function TaskViewEdit({ onNavigateBack }) {
               type="datetime-local" 
               id="due_date" 
               name="due_date"
-              value={editingTask.due_date}
+              value={editData.due_date}
               onChange={handleInputChange}
             />
           </div>
@@ -187,55 +212,67 @@ function TaskViewEdit({ onNavigateBack }) {
 
   return (
     <div className="task-container">
-      <h1>View/Edit Tasks</h1>
+      <h1>Task Details</h1>
       
-      <button onClick={onNavigateBack} className="secondary-btn">
-        Back to Task Manager
-      </button>
-      
-      {loading && <div className="loading">Loading tasks...</div>}
-      {error && <div className="message error">Failed to load tasks: {error}</div>}
-      
-      {!loading && !error && tasks.length === 0 && (
-        <div className="no-tasks">No tasks found.</div>
-      )}
-      
-      {!loading && !error && tasks.length > 0 && (
-        <div className="tasks-table">
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Title</th>
-                <th>Status</th>
-                <th>Priority</th>
-                <th>Created By</th>
-                <th>Assigned To</th>
-                <th>Due Date</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tasks.map(task => (
-                <tr key={task.id}>
-                  <td>{task.id}</td>
-                  <td>{task.title}</td>
-                  <td>{task.status || 'N/A'}</td>
-                  <td>{task.priority || 'N/A'}</td>
-                  <td>{task.created_by || 'N/A'}</td>
-                  <td>{task.assigned_to || 'N/A'}</td>
-                  <td>{task.due_date ? new Date(task.due_date).toLocaleDateString() : 'N/A'}</td>
-                  <td>
-                    <button onClick={() => handleEditClick(task)} className="primary-btn">
-                      Edit
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <div className="task-details">
+        <div className="detail-row">
+          <span className="detail-label">ID:</span>
+          <span className="detail-value">{task.id}</span>
         </div>
-      )}
+        
+        <div className="detail-row">
+          <span className="detail-label">Title:</span>
+          <span className="detail-value">{task.title}</span>
+        </div>
+        
+        <div className="detail-row">
+          <span className="detail-label">Description:</span>
+          <span className="detail-value">{task.description || 'N/A'}</span>
+        </div>
+        
+        <div className="detail-row">
+          <span className="detail-label">Status:</span>
+          <span className="detail-value">{task.status || 'N/A'}</span>
+        </div>
+        
+        <div className="detail-row">
+          <span className="detail-label">Priority:</span>
+          <span className="detail-value">{task.priority || 'N/A'}</span>
+        </div>
+        
+        <div className="detail-row">
+          <span className="detail-label">Created By:</span>
+          <span className="detail-value">{task.created_by || 'N/A'}</span>
+        </div>
+        
+        <div className="detail-row">
+          <span className="detail-label">Assigned To:</span>
+          <span className="detail-value">{task.assigned_to || 'N/A'}</span>
+        </div>
+        
+        <div className="detail-row">
+          <span className="detail-label">Created At:</span>
+          <span className="detail-value">
+            {task.created_at ? new Date(task.created_at).toLocaleString() : 'N/A'}
+          </span>
+        </div>
+        
+        <div className="detail-row">
+          <span className="detail-label">Due Date:</span>
+          <span className="detail-value">
+            {task.due_date ? new Date(task.due_date).toLocaleString() : 'N/A'}
+          </span>
+        </div>
+      </div>
+      
+      <div className="form-actions">
+        <button onClick={handleEditClick} className="primary-btn">
+          Edit Task
+        </button>
+        <button onClick={onNavigateBack} className="secondary-btn">
+          Back to Tasks
+        </button>
+      </div>
       
       {message.text && (
         <div className={`message ${message.type}`}>
@@ -246,4 +283,4 @@ function TaskViewEdit({ onNavigateBack }) {
   );
 }
 
-export default TaskViewEdit;
+export default TaskDetail;

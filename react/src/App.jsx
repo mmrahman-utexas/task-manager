@@ -8,6 +8,7 @@ import CreateTag from './components/CreateTag';
 import NavigationBanner from './components/NavigationBanner';
 import AdminPage from './components/AdminPage';
 import 'bootstrap/dist/css/bootstrap.min.css';
+import { Alert, Button, Col, Container, Form, Input } from 'reactstrap';
 
 
 
@@ -106,19 +107,18 @@ async function logoff(setter) {
 
 function Fields({buttonName, onSubmit, email = false}) {
   if (email) {
-    var emailInput = (<input name="email" type="text" placeholder="email"></input>)
+    var emailInput = (<Input name="email" type="text" placeholder="email"></Input>)
   }
   return (
     <>
-      <div className="input">
-        <form id="logIn" onSubmit={onSubmit}>
-          <input name="username" type="text" placeholder="username"></input>
+      <Container className="input">
+        <Form id="logIn" onSubmit={onSubmit}>
+          <Input name="username" type="text" placeholder="username"></Input>
           {emailInput}
-          <input name="password" type="text" placeholder="password"></input>
-          <br/>
-          <button type="submit">{buttonName}</button>
-        </form>
-      </div>
+          <Input name="password" type="text" placeholder="password"></Input>
+          <Button type="submit">{buttonName}</Button>
+        </Form>
+      </Container>
     </>
   );
 }
@@ -184,14 +184,14 @@ function App() {
       case "createTag":
         return (
           <>
-            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin}/>
+            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError)}/>
             <CreateTag onNavigateBack={() => setCurrentView("tasks")} />
           </>
         );
       case "taskDetail":
         return (
           <>
-            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin}/>
+            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError)}/>
             <TaskDetail 
               taskId={selectedTaskId}
               onNavigateBack={() => setCurrentView("tasks")} 
@@ -201,7 +201,7 @@ function App() {
       case "admin":
         return (
           <>
-            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin}/>
+            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError)}/>
             <AdminPage/>
           </>
         )
@@ -210,15 +210,17 @@ function App() {
       default:
         return (
           <>
-            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin}/>
+            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError)}/>
             <h1>Account Page</h1>
-            <div className="message" id="account error">{accountError}</div>
-            <Fields buttonName="Create Account" onSubmit={(e) => lambda(e,createAccount,setAccountError)} email={true}></Fields>
+            <Container>
+              <Col xs={{size:6,offset:3}}>
+                <Alert id="account error" isOpen={accountError != ""} color={accountError.includes("success") ? "success" : "warning"}>{accountError}</Alert>
+                <Fields buttonName="Create Account" onSubmit={(e) => lambda(e,createAccount,setAccountError)} email={true}></Fields>
 
-            <div className="message" id="login error">{loginError}</div>
-            <Fields buttonName="Login"          onSubmit={(e) => lambda_log_on(e,login,setLoginError,setCurrentView,setIsAdmin)}></Fields>
-
-      <button type="button" onClick={() => logoff(setLoginError)}>Logoff</button>
+                <Alert id="login error" isOpen={loginError != ""} color={loginError.includes("success") ? "success" : "warning"}>{loginError}</Alert>
+                <Fields buttonName="Login"          onSubmit={(e) => lambda_log_on(e,login,setLoginError,setCurrentView,setIsAdmin)}></Fields>
+              </Col>
+            </Container>
           </>
         );
     }

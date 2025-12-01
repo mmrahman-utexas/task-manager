@@ -1,21 +1,35 @@
 import { useEffect, useState } from "react";
-import { Badge, Button, ButtonGroup, Container, Table } from "reactstrap";
+import { Badge, Button, ButtonGroup, Container, Modal, ModalBody, ModalHeader, Table, Input, Form, FormGroup, Label, ModalFooter } from "reactstrap";
 import { IoIosRefresh } from "react-icons/io";
 
 
+const BASE = "http://localhost:5000/";
 
-export default function AdminPage({ onSuspend }) {
+var DEFAULT_SUSPEND_DATE = new Date()
+DEFAULT_SUSPEND_DATE.setDate((new Date()).getDate() + 7);
+DEFAULT_SUSPEND_DATE = DEFAULT_SUSPEND_DATE.toISOString().substring(0,10);
+
+export default function AdminPage() {
     const [users, setUsers] = useState([]);
+    // Can be "Susupending", "Banning", "Promoting", or "None" (or anything else)
+    const [adminAction, setAdminAction] = useState("None");
+    const [selectedUser, setSelectedUser] = useState(null);
+    const [suspendDate, setSuspendDate] = useState(DEFAULT_SUSPEND_DATE);
 
-    async function handleSuspend(user) {
-        
+    async function handleSuspend() {
+        const url = BASE + `users/suspend/${selectedUser.username}?until=${suspendDate}&unsuspend=${selectedUser.suspended}`
+        await fetch(url, {method : "PUT", credentials : "include"})
+        await getUsers();
+        setSuspendDate(DEFAULT_SUSPEND_DATE); // Just so the default value gets reset
     }
 
-    async function handleBan(user) {
-
+    async function handleBan() {
+        const url = BASE + `users/ban/${selectedUser.username}?unban=${selectedUser.banned}`
+        await fetch(url, {method : "PUT", credentials : "include"})
+        await getUsers();
     }
 
-    async function handlePromote(user) {
+    async function handlePromote() {
 
     }
 
@@ -39,6 +53,36 @@ export default function AdminPage({ onSuspend }) {
 
     return (
         <>
+            {/* Suspending Modal */}
+            <Modal isOpen={adminAction == "Suspending"}>
+                <ModalHeader>{selectedUser != null && selectedUser.suspended ? "Uns" : "S"}uspend User {selectedUser != null ? selectedUser.username : "NULL"}?</ModalHeader>
+                {selectedUser != null && !selectedUser.suspended && ( 
+                <ModalBody>
+                    <Form id="suspendform">
+                        <FormGroup>
+                            <Label for="suspenddate">Suspend until</Label>
+                            <Input type="date" onInput={(e) => setSuspendDate(e.target.value)} id ="suspenddate" defaultValue={DEFAULT_SUSPEND_DATE}></Input>
+                        </FormGroup>
+                    </Form>
+                </ModalBody>
+                )}
+                <ModalFooter>
+                    <Button type="submit" form="suspendform" onClick={(e) => {e.preventDefault(); setAdminAction("None");}}>Cancel</Button>
+                    <Button type="submit" form="suspendform" onClick={(e) => {e.preventDefault(); handleSuspend(); setAdminAction("None");}}>{selectedUser != null && selectedUser.suspended ? "Unsuspend" : "Suspend"}</Button>
+                </ModalFooter>
+            </Modal>
+            
+            {/* Banning Modal */}
+            <Modal isOpen={adminAction == "Banning"}>
+                <ModalHeader>{selectedUser != null && selectedUser.banned ? "Unb" : "B"}an User {selectedUser != null ? selectedUser.username : "NULL"}?</ModalHeader>
+                <ModalFooter>
+                    <Button type="submit" onClick={(e) => {e.preventDefault(); setAdminAction("None");}}>Cancel</Button>
+                    <Button type="submit" onClick={(e) => {e.preventDefault(); handleBan(); setAdminAction("None");}}>{selectedUser != null && selectedUser.banned ? "Unban" : "Ban"}</Button>
+                </ModalFooter>
+            </Modal>
+            
+            {/* Promoting Modal */}
+            <Modal isOpen={adminAction == "Promoting"}>Promote?</Modal>
             <Container>
                 <h1>Admin</h1>
                 <Button id="refresh" onClick={() => getUsers()}><IoIosRefresh /></Button>
@@ -62,14 +106,23 @@ export default function AdminPage({ onSuspend }) {
                             <td>{user.email}</td>
                             <td>{user.created_at}</td>
                             <td>{user.role}</td>
-                            <td><Badge>{(user.suspended ? "Yes" : "No")}</Badge></td>
+                            <td><Badge color={user.suspended ? "warning" : "secondary"}>{(user.suspended ? "Yes" : "No")}</Badge></td>
                             <td>{user.suspend_expire ? user.suspend_expire : "–––"}</td>
-                            <td><Badge>{user.banned ? "Yes" : "No"}</Badge></td>
+                            <td><Badge color={user.banned ? "danger" : "secondary"}>{user.banned ? "Yes" : "No"}</Badge></td>
                             <td>
                                 <ButtonGroup>
-                                    <Button onClick={() => handleSuspend(user)}>{user.suspended ? "Unsuspend" : "Suspend"}</Button>
-                                    <Button onClick={() => handleBan(user)}>Ban</Button>
-                                    <Button onClick={() => handlePromote(user)}>Promote</Button>
+                                    <Button color="warning" onClick={() => {
+                                        setAdminAction("Suspending"); setSelectedUser(user)}}>
+                                            {user.suspended ? "Unsuspend" : "Suspend"}
+                                    </Button>
+                                    <Button color="danger" onClick={() => {
+                                        setAdminAction("Banning"); setSelectedUser(user)}}>
+                                            Ban
+                                    </Button>
+                                    <Button color="success" onClick={() => {
+                                        setAdminAction("Promoting"); setSelectedUser(user)}}>
+                                            Promote
+                                    </Button>
                                 </ButtonGroup>
                             </td>
                         </tr>

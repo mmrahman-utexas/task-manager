@@ -7,6 +7,7 @@ import CreateTaskList from './components/CreateTaskList';
 import CreateTag from './components/CreateTag';
 import NavigationBanner from './components/NavigationBanner';
 import AdminPage from './components/AdminPage';
+import 'bootstrap/dist/css/bootstrap.min.css';
 
 
 

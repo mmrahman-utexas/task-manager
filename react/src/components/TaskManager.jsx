@@ -3,13 +3,24 @@ import '../styles/TaskManager.css';
 
 function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, onNavigateToCreateList, onNavigateToCreateTag, viewSetter }) {
   const [tasks, setTasks] = useState([]);
+  const [filteredTasks, setFilteredTasks] = useState([]);
   const [taskLists, setTaskLists] = useState({});
+  const [taskListsArray, setTaskListsArray] = useState([]);
+  const [tags, setTags] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  
+  // Filter states
+  const [selectedListId, setSelectedListId] = useState('');
+  const [selectedTagId, setSelectedTagId] = useState('');
 
   useEffect(() => {
     loadData();
   }, []);
+
+  useEffect(() => {
+    applyFilters();
+  }, [tasks, selectedListId, selectedTagId]);
 
   async function loadData() {
     try {
@@ -27,6 +38,13 @@ function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, onNavigateTo
       }
       const listsData = await listsResponse.json();
       
+      // Load tags
+      const tagsResponse = await fetch('http://localhost:5000/tags', { credentials: 'include' });
+      if (!tagsResponse.ok) {
+        throw new Error('Failed to fetch tags');
+      }
+      const tagsData = await tagsResponse.json();
+      
       // Create a map of list_id -> list_name
       const listsMap = {};
       listsData.forEach(list => {
@@ -35,6 +53,8 @@ function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, onNavigateTo
       
       setTasks(tasksData);
       setTaskLists(listsMap);
+      setTaskListsArray(listsData);
+      setTags(tagsData);
       setLoading(false);
     } catch (err) {
       setError(err.message);
@@ -42,9 +62,43 @@ function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, onNavigateTo
     }
   }
 
+  function applyFilters() {
+    let filtered = [...tasks];
+
+    // Filter by task list
+    if (selectedListId) {
+      filtered = filtered.filter(task => task.list_id === parseInt(selectedListId));
+    }
+
+    // Filter by tag
+    if (selectedTagId) {
+      filtered = filtered.filter(task => {
+        if (!task.tags || !Array.isArray(task.tags)) return false;
+        return task.tags.some(tag => tag.id === parseInt(selectedTagId));
+      });
+    }
+
+    setFilteredTasks(filtered);
+  }
+
   function handleTaskClick(taskId) {
     onNavigateToTaskDetail(taskId);
   }
+
+  function handleListFilterChange(e) {
+    setSelectedListId(e.target.value);
+  }
+
+  function handleTagFilterChange(e) {
+    setSelectedTagId(e.target.value);
+  }
+
+  function clearFilters() {
+    setSelectedListId('');
+    setSelectedTagId('');
+  }
+
+  const displayTasks = filteredTasks.length > 0 || selectedListId || selectedTagId ? filteredTasks : tasks;
 
   return (
     <div className="task-container">
@@ -66,15 +120,62 @@ function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, onNavigateTo
       </div>
 
       <h2>Your Tasks</h2>
+
+      {/* Filter Section */}
+      <div className="filter-section">
+        <div className="filter-group">
+          <label htmlFor="listFilter">Filter by Task List:</label>
+          <select 
+            id="listFilter" 
+            value={selectedListId}
+            onChange={handleListFilterChange}
+            className="filter-select"
+          >
+            <option value="">All Lists</option>
+            {taskListsArray.map(list => (
+              <option key={list.id} value={list.id}>
+                {list.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="filter-group">
+          <label htmlFor="tagFilter">Filter by Tag:</label>
+          <select 
+            id="tagFilter" 
+            value={selectedTagId}
+            onChange={handleTagFilterChange}
+            className="filter-select"
+          >
+            <option value="">All Tags</option>
+            {tags.map(tag => (
+              <option key={tag.id} value={tag.id}>
+                {tag.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {(selectedListId || selectedTagId) && (
+          <button onClick={clearFilters} className="clear-filters-btn">
+            Clear Filters
+          </button>
+        )}
+      </div>
       
       {loading && <div className="loading">Loading tasks...</div>}
       {error && <div className="message error">Failed to load tasks: {error}</div>}
       
-      {!loading && !error && tasks.length === 0 && (
-        <div className="no-tasks">No tasks found.</div>
+      {!loading && !error && displayTasks.length === 0 && (
+        <div className="no-tasks">
+          {selectedListId || selectedTagId 
+            ? 'No tasks match the selected filters.' 
+            : 'No tasks found.'}
+        </div>
       )}
       
-      {!loading && !error && tasks.length > 0 && (
+      {!loading && !error && displayTasks.length > 0 && (
         <div className="tasks-table">
           <table>
             <thead>
@@ -88,7 +189,7 @@ function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, onNavigateTo
               </tr>
             </thead>
             <tbody>
-              {tasks.map(task => (
+              {displayTasks.map(task => (
                 <tr 
                   key={task.id} 
                   onClick={() => handleTaskClick(task.id)}

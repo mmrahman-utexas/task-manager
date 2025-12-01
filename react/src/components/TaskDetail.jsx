@@ -8,9 +8,14 @@ function TaskDetail({ taskId, onNavigateBack }) {
   const [isEditing, setIsEditing] = useState(false);
   const [editData, setEditData] = useState(null);
   const [message, setMessage] = useState({ text: '', type: '' });
+  const [taskLists, setTaskLists] = useState([]);
+  const [availableTags, setAvailableTags] = useState([]);
+  const [selectedTags, setSelectedTags] = useState([]);
 
   useEffect(() => {
     loadTask();
+    loadTaskLists();
+    loadTags();
   }, [taskId]);
 
   async function loadTask() {
@@ -25,10 +30,44 @@ function TaskDetail({ taskId, onNavigateBack }) {
       
       const taskData = await response.json();
       setTask(taskData);
+      
+      // Set selected tags if they exist
+      if (taskData.tags && Array.isArray(taskData.tags)) {
+        setSelectedTags(taskData.tags.map(tag => tag.id || tag));
+      }
+      
       setLoading(false);
     } catch (err) {
       setError(err.message);
       setLoading(false);
+    }
+  }
+
+  async function loadTaskLists() {
+    try {
+      const response = await fetch('http://localhost:5000/tasklists', {
+        credentials: 'include'
+      });
+      if (response.ok) {
+        const lists = await response.json();
+        setTaskLists(lists);
+      }
+    } catch (err) {
+      console.error('Failed to load task lists:', err);
+    }
+  }
+
+  async function loadTags() {
+    try {
+      const response = await fetch('http://localhost:5000/tags', {
+        credentials: 'include'
+      });
+      if (response.ok) {
+        const tags = await response.json();
+        setAvailableTags(tags);
+      }
+    } catch (err) {
+      console.error('Failed to load tags:', err);
     }
   }
 
@@ -44,6 +83,10 @@ function TaskDetail({ taskId, onNavigateBack }) {
   function handleCancelEdit() {
     setIsEditing(false);
     setEditData(null);
+    // Reset selected tags
+    if (task.tags && Array.isArray(task.tags)) {
+      setSelectedTags(task.tags.map(tag => tag.id || tag));
+    }
     setMessage({ text: '', type: '' });
   }
 
@@ -55,6 +98,16 @@ function TaskDetail({ taskId, onNavigateBack }) {
     }));
   }
 
+  function handleTagToggle(tagId) {
+    setSelectedTags(prev => {
+      if (prev.includes(tagId)) {
+        return prev.filter(id => id !== tagId);
+      } else {
+        return [...prev, tagId];
+      }
+    });
+  }
+
   async function handleSaveEdit(e) {
     e.preventDefault();
     
@@ -62,10 +115,12 @@ function TaskDetail({ taskId, onNavigateBack }) {
       const updateData = {
         title: editData.title,
         description: editData.description || null,
+        list_id: editData.list_id ? parseInt(editData.list_id) : null,
         status: editData.status || null,
         priority: editData.priority || null,
         assigned_to: editData.assigned_to || null,
-        due_date: editData.due_date ? new Date(editData.due_date).toISOString() : null
+        due_date: editData.due_date ? new Date(editData.due_date).toISOString() : null,
+        tags: selectedTags
       };
 
       const response = await fetch(`http://localhost:5000/tasks/${taskId}`, {
@@ -138,6 +193,24 @@ function TaskDetail({ taskId, onNavigateBack }) {
               onChange={handleInputChange}
             />
           </div>
+
+          <div className="form-group">
+            <label htmlFor="list_id">Task List *</label>
+            <select 
+              id="list_id" 
+              name="list_id" 
+              value={editData.list_id || ''}
+              onChange={handleInputChange}
+              required
+            >
+              <option value="">Select a List</option>
+              {taskLists.map(list => (
+                <option key={list.id} value={list.id}>
+                  {list.name} (ID: {list.id})
+                </option>
+              ))}
+            </select>
+          </div>
           
           <div className="form-group">
             <label htmlFor="status">Status</label>
@@ -190,6 +263,38 @@ function TaskDetail({ taskId, onNavigateBack }) {
               onChange={handleInputChange}
             />
           </div>
+
+          <div className="form-group">
+            <label>Tags</label>
+            <div className="tags-selection">
+              {availableTags.map(tag => (
+                <div key={tag.id} className="tag-checkbox">
+                  <input
+                    type="checkbox"
+                    id={`tag-${tag.id}`}
+                    checked={selectedTags.includes(tag.id)}
+                    onChange={() => handleTagToggle(tag.id)}
+                  />
+                  <label htmlFor={`tag-${tag.id}`} style={{ marginLeft: '8px' }}>
+                    <span 
+                      className="tag-color-indicator"
+                      style={{ 
+                        backgroundColor: tag.color || '#888888',
+                        display: 'inline-block',
+                        width: '20px',
+                        height: '20px',
+                        borderRadius: '4px',
+                        marginRight: '8px',
+                        verticalAlign: 'middle',
+                        border: '1px solid #ccc'
+                      }}
+                    />
+                    {tag.name}
+                  </label>
+                </div>
+              ))}
+            </div>
+          </div>
           
           <div className="form-actions">
             <button type="submit" className="primary-btn">
@@ -210,6 +315,9 @@ function TaskDetail({ taskId, onNavigateBack }) {
     );
   }
 
+  // Get task list name
+  const taskListName = taskLists.find(list => list.id === task.list_id)?.name || 'Unknown';
+
   return (
     <div className="task-container">
       <h1>Task Details</h1>
@@ -228,6 +336,11 @@ function TaskDetail({ taskId, onNavigateBack }) {
         <div className="detail-row">
           <span className="detail-label">Description:</span>
           <span className="detail-value">{task.description || 'N/A'}</span>
+        </div>
+
+        <div className="detail-row">
+          <span className="detail-label">Task List:</span>
+          <span className="detail-value">{taskListName}</span>
         </div>
         
         <div className="detail-row">
@@ -261,6 +374,35 @@ function TaskDetail({ taskId, onNavigateBack }) {
           <span className="detail-label">Due Date:</span>
           <span className="detail-value">
             {task.due_date ? new Date(task.due_date).toLocaleString() : 'N/A'}
+          </span>
+        </div>
+
+        <div className="detail-row">
+          <span className="detail-label">Tags:</span>
+          <span className="detail-value">
+            {task.tags && task.tags.length > 0 ? (
+              <div className="tags-display">
+                {task.tags.map(tag => (
+                  <span 
+                    key={tag.id} 
+                    className="tag-badge"
+                    style={{ 
+                      backgroundColor: tag.color || '#888888',
+                      color: 'white',
+                      padding: '4px 12px',
+                      borderRadius: '12px',
+                      marginRight: '8px',
+                      display: 'inline-block',
+                      fontSize: '14px'
+                    }}
+                  >
+                    {tag.name}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              'No tags'
+            )}
           </span>
         </div>
       </div>

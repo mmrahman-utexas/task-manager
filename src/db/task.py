@@ -4,7 +4,7 @@ import os
 import datetime
 import secrets
 
-SESSION_DURATION = 1800 # 30 minutes (in seconds)
+SESSION_DURATION = 86400 # 24 hours (in seconds)
 DEFAULT_SUSPEND_DURATION = datetime.timedelta(weeks=1)
 
 ###########################################################################
@@ -850,7 +850,7 @@ def get_all_visible_tasks(username : str) -> list:
 
     Returns:
         list: [(id,title,description,list_id,status,assigned_to,
-                created_by,created_at,priority,due_date),...]
+                created_by,created_at,priority,due_date,[tag1,tag2,...]),...]
     """
     gids = exec_get_all('SELECT group_id FROM rosters WHERE username = %(username)s',
                         {'username' : username})
@@ -870,6 +870,7 @@ def get_all_visible_tasks(username : str) -> list:
         'OR t.created_by = %(username)s \n'\
     'ORDER BY t.id'
     result = exec_get_all(sql, {'username' : username})
+    add_tags_to_tasks(result)  # <- ADD THIS LINE
     return result
 
 ###########################################################################
@@ -881,40 +882,47 @@ def get_all_visible_tasks(username : str) -> list:
 ###########################################################################
 def add_tags_to_tasks(lst : list) -> None:
     """
-    Adds the list of tag ids to each task tuple in the list
-
+    Adds tag information to each task in the list
+    Modifies the list in place by converting tuples to lists and appending tag data
+    
     Args:
-        lst (list): a list of task tuples
+        lst (list): list of task tuples
     """
-    for task in lst:
-        task = add_tags_to_task(task)
+    for i in range(len(lst)):
+        lst[i] = add_tags_to_task(lst[i])
 
 
 def add_tags_to_task(tup : tuple) -> tuple:
     """
-    Adds the list of tag ids to the tuple.
-
-    Propogates None inputs.
-
+    Adds tag information to a task tuple
+    
     Args:
-        tup (tuple): the task tuple
-
+        tup (tuple): task tuple (id,title,description,list_id,status,assigned_to,
+                                  created_by,created_at,priority,due_date)
+    
     Returns:
-        tuple: (id,...,[tag1,tag2,...])
+        tuple: task tuple with tags appended as a list of dicts
     """
-    if tup is None: return None
-    # Get tags
-    tags = get_tags_on_task(tup[0])
-
-    # Pull out tag ids (if they are there)
-    tags = [list(row) for row in zip(*tags)][0] if len(tags) > 0 else []
-
-    # Append tags
-    tup = list(tup)
-    tup.append(tags)
-    tup = tuple(tup)
-
-    return tup
+    if tup is None:
+        return None
+    
+    task_id = tup[0]
+    tags = get_tags_on_task(task_id)
+    
+    # Convert tags to list of dicts
+    tags_list = [
+        {
+            "id": tag[0],
+            "name": tag[1],
+            "color": tag[2]
+        }
+        for tag in tags
+    ]
+    
+    # Convert tuple to list, append tags, convert back to tuple
+    task_list = list(tup)
+    task_list.append(tags_list)
+    return tuple(task_list)
 
 ###########################################################################
 #endregion

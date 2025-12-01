@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Cookie, HTTPException
 from src.db import task
 from pydantic import BaseModel
-from typing import Optional
+from typing import Optional, List
 from datetime import datetime
 from src.api.swen610_api_utils import invalid
 
@@ -20,10 +20,12 @@ class TaskCreate(BaseModel):
 class TaskUpdate(BaseModel):
     title: str
     description: Optional[str] = None
+    list_id: Optional[int] = None
     status: Optional[str] = None
     priority: Optional[str] = None
     assigned_to: Optional[str] = None
     due_date: Optional[str] = None
+    tags: Optional[List[int]] = None
 
 
 # --- Tasks ---
@@ -145,10 +147,12 @@ def update_task_endpoint(task_id: int, task_data: TaskUpdate, session: str = Coo
             task_id=task_id,
             title=task_data.title,
             description=task_data.description,
+            list_id=task_data.list_id,
             priority=task_data.priority,
             status=task_data.status,
             assigned_to=task_data.assigned_to,
-            due_date=due_date
+            due_date=due_date,
+            tags=task_data.tags
         )
         
         return {"id": task_id, "status": "updated"}

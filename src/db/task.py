@@ -873,6 +873,94 @@ def get_all_visible_tasks(username : str) -> list:
     add_tags_to_tasks(result)  # <- ADD THIS LINE
     return result
 
+
+def get_all_visible_groups(username : str) -> list:
+    """
+    Gets all groups the user is a part of
+
+    Args:
+        username (str): the username
+
+    Returns:
+        list: [(group_id,group_name,# of completed tasks,# of incomplete tasks,[manager1,manager2,...],[member1,member2,...]),...]
+    """
+    gids = exec_get_all('SELECT group_id FROM rosters WHERE username = %(username)s',
+                        {'username' : username})
+    if (gids != []):
+        gids, = [tuple(row) for row in zip(*gids)]
+    else: 
+        return []
+
+    group_sql = 'SELECT id, name FROM groups WHERE id IN %(gids)s ORDER BY id'
+    group_names = exec_get_all(group_sql,{"gids":gids})
+        
+    # First get the count of all the complete and incomplete tasks by list
+    # Then take those counts grouped by list id and join them with the groups table
+    # Then sum up all the values by group
+    # Finally order them by group
+    # The final step of LEFT joining with the groups table is to ensure that all groups 
+    # have a row in the final table. This is to make "joining" these results in Python a *lot*
+    # easier and quicker
+    task_sql = \
+        'WITH counts AS ( \n'\
+        '\tSELECT l.group_id, COALESCE(complete.count,0) AS complete, '\
+            'COALESCE(incomplete.count,0) AS incomplete FROM lists AS l \n'\
+        '\t\tLEFT JOIN ( \n' \
+        '\t\t\tSELECT COUNT(*),list_id FROM tasks WHERE status = \'complete\' GROUP BY list_id \n' \
+        '\t\t) AS complete ON complete.list_id = l.id \n' \
+        '\t\tLEFT JOIN ( \n' \
+        '\t\t\tSELECT COUNT(*),list_id FROM tasks WHERE status != \'complete\' GROUP BY list_id \n' \
+        '\t\t) AS incomplete ON incomplete.list_id = l.id \n' \
+        ') \n' \
+        'SELECT id, COALESCE(SUM(c.complete),0) AS complete, ' \
+            'COALESCE(SUM(c.incomplete),0) AS incomplete FROM groups \n' \
+        'LEFT JOIN counts AS c ON c.group_id = id \n' \
+        'WHERE id IN %(gids)s \n'\
+        'GROUP BY id ORDER BY id' 
+    task_stats = exec_get_all(task_sql, {"gids":gids})
+
+    roster_sql = 'WITH members AS (\n'\
+        '\tSELECT group_id, username, is_manager FROM rosters \n'\
+        ') \n'\
+        'SELECT id, m.username, m.is_manager FROM groups \n'\
+        'LEFT JOIN members AS m ON m.group_id = id \n'\
+        'WHERE id IN %(gids)s \n'\
+        'ORDER BY id'
+    all_members = exec_get_all(roster_sql,{"gids":gids})
+
+    managers = []
+    users = []
+    last_index = 0 # for optimization purposes (queries are sorted by id)
+    for i in gids:
+        managers_row = (i,[])
+        users_row = (i,[])
+        for j in range(last_index,len(all_members)):
+            if (all_members[j][0] == i):
+                if (all_members[j][2]):
+                    managers_row[1].append(all_members[j][1])
+                else:
+                    users_row[1].append(all_members[j][1])
+            else:
+                last_index = j
+                break # If the member we're looking at isn't in the current group, then
+                      # we go to the next group, keeping track of where we were
+                      # (so as to not loop over the previous rows)
+        managers.append(managers_row)
+        users.append(users_row)
+
+    # Casting Decimal('1'), etc. into ints in task_stats
+    for i in range(len(task_stats)):
+        temp = list(task_stats[i])
+        temp[1] = int(temp[1])
+        temp[2] = int(temp[2])
+        task_stats[i] = tuple(temp)
+
+    # The following util function was written using ChatGPT (see function body)
+    result = my_join(group_names, task_stats, managers, users)
+
+    return result
+
+
 ###########################################################################
 #endregion
 ###########################################################################
@@ -923,6 +1011,47 @@ def add_tags_to_task(tup : tuple) -> tuple:
     task_list = list(tup)
     task_list.append(tags_list)
     return tuple(task_list)
+
+
+def my_join(*args) -> list:
+    """
+    Joins the passed arguments together using the first entry in each.
+
+    <strong>Written using ChatGPT</strong>
+
+    Arguments must be a list of iterables.
+
+    e.g. my_join([(1,'abc'),(2,'123')],[(1,'hello'),(2,'world')])
+    returns [(1,'abc','hello'),(2,'123','world')]
+
+    Returns:
+        list: the joined list
+    """
+    # The following was the prompt used for chatGPT. Normally I would prefer to write this
+    # myself, however this was very complicated and I was running out of time. However I will
+    # still try to learn how this works (I'm curious about it anyway)
+    # 
+    # Using Python, I have a list of data pulled from a data table that is currently segmented 
+    # like the following: [[(col1, col2),(col1,col2)], [(col1,col3,col4),(col1,col3,col4)], 
+    # [(col1,col5,col6),(col1,col5,col6)]] Where each tuple represents a different row in the 
+    # data table I want to find a way to join (on col1) and format the data such that it is 
+    # formatted in the following way: [(col1,col2,col3,col4,col5,col6),
+    # (col1,col2,col3,col4,col5,col6)]
+    result = []
+
+    # Transpose the list of lists so rows align across groups
+    for row_group in zip(*args):
+        # row_group contains e.g. ((col1, col2), (col1, col3, col4), (col1, col5, col6))
+
+        col1 = row_group[0][0]  # the shared key
+        merged = [col1]  # start with col1
+        
+        for row in row_group:
+            merged.extend(row[1:])   # append all columns except col1 (avoids repetition)
+        
+        result.append(tuple(merged))
+
+    return result
 
 ###########################################################################
 #endregion

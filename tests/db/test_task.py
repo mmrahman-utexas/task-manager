@@ -559,6 +559,33 @@ class TestTask(unittest.TestCase):
         result = [list(row) for row in zip(*result)][0]
         self.assertEqual([tids[1],tids[2]],result,"can\'t see tasks in another person\'s list")
 
+
+    def test_get_all_visible_groups(self):
+        """Get all groups visible to a user"""
+        gids = [
+            create_group('SWEN-610',members=['John Doe','Jane Doe']),
+            create_group('SWEN-601',members=['Jane Doe']),
+            create_group('SWEN-746')
+        ]
+        lids = [
+            create_tasklist('John Doe','List A'),
+            create_tasklist('Jane Doe','List B', group_id = gids[0]),
+            create_tasklist(None,'List C', group_id = gids[1])
+        ]
+        tids = [
+            create_task('John Doe','Task 1',lids[0]),
+            create_task('Jane Doe','Task 2',lids[1]),
+            create_task('Jane Doe','Task 4',lids[1],status='complete'),
+            create_task('John Doe','Task 5',lids[1],status='complete'),
+            create_task(None,'Task 3',lids[2]),
+        ]
+        
+        result = get_all_visible_groups('Jane Doe')
+        self.assertEqual(
+            [(1,'SWEN-610',2,1,[],['John Doe','Jane Doe']),
+             (2,'SWEN-601',0,1,[],['Jane Doe'])], 
+             result, "group data")
+
     ###########################################################################
     #endregion
     ###########################################################################

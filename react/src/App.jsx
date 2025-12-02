@@ -9,6 +9,7 @@ import NavigationBanner from './components/NavigationBanner';
 import AdminPage from './components/AdminPage';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import { Alert, Button, Col, Container, Form, Input } from 'reactstrap';
+import GroupsPage from './components/GroupsPage';
 
 
 
@@ -51,12 +52,20 @@ async function createAccount(event, setter) {
   let email    = event.target.elements.email.value;
   let password = event.target.elements.password.value;
 
-  // Need to do this check on the backend... but that breaks our tests
-  // (I'll deal with it later)
-  if (email == "") {
-    setter("Email is required");
-    throw new Error("Email is required");
+  const forbidden_names = ["","login","admin"];
+  if (forbidden_names.includes(username)) {
+    setter("Please enter a valid username.")
+    throw new Error("Please enter a valid username.");
   }
+  if (email == "") {
+    setter("Email is required.");
+    throw new Error("Email is required.");
+  }
+  if (password == "") {
+    setter("Please enter a valid password.");
+    throw new Error("Please enter a valid password.");
+  }
+
 
   // Constructing the request body
   const body = `{
@@ -204,7 +213,15 @@ function App() {
             <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError)}/>
             <AdminPage/>
           </>
-        )
+        );
+
+      case "groups":
+        return (
+          <>
+            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError)}/>
+            <GroupsPage/>
+          </>
+        );
 
       case "account":
       default:

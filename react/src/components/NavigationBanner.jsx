@@ -9,15 +9,13 @@ export default function NavigationBanner({ isAdmin, viewSetter, onLogoff }) {
         <>
             <Navbar id="navigation">
                 { isAdmin &&
-                <>
                     <Button onClick={() => viewSetter("admin")}>
                         Go to Admin Page
                     </Button>
-                    <Button onClick={() => viewSetter("groups")}>
-                        Go to Groups Page
-                    </Button>
-                </>
                 }
+                <Button onClick={() => viewSetter("groups")}>
+                    Go to Groups Page
+                </Button>
                 <Button onClick={() => viewSetter("account")}>
                     Go to Account Page
                 </Button>

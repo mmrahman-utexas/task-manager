@@ -6,10 +6,6 @@ from typing import Optional
 
 router = APIRouter(prefix="/users", tags=["users"])
 
-@router.get("/test")
-def test(session : str = Cookie(None)):
-    return {"session" : session}
-
 # --- Users ---
 @router.get("")
 def get_users(session : str = Cookie()):

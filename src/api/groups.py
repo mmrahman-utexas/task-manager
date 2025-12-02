@@ -4,31 +4,25 @@ from src.api.swen610_api_utils import *
 from fastapi.responses import JSONResponse
 from typing import Optional
 
-router = APIRouter(prefix="/groups", tags=["users"])
+router = APIRouter(prefix="/groups", tags=["groups"])
 
 # --- Users ---
 @router.get("")
 def get_users(session : str = Cookie()):
     try:
-        # Only admins should be allowed access to all users
         user = task.get_user_from_session(session)
-        if (task.is_admin(user)):
-            task.get_all_groups()
-        elif (user != None):
-            task.get_all_visible_groups(user)
-        else:
+        if user is None:
             raise invalid   
-        rows = task.get_all_users()
-        # rows: [(username,email,created_at,role,suspended,suspend_expire), ...]
+        rows = task.get_all_visible_groups(user)
+        # rows: [(group_id,group_name,# done,# not done,[managers],[users]),...]
         return [
             {
-                "username": u[0],
-                "email": u[1],
-                "created_at": u[2].isoformat() if u[2] else None,
-                "role": u[3],
-                "suspended": u[4],
-                "suspend_expire": u[5].isoformat() if u[5] else None,
-                "banned" : u[6]
+                "id": u[0],
+                "name": u[1],
+                "complete": u[2],
+                "incomplete": u[3],
+                "managers": u[4],
+                "users": u[5]
             }
             for u in rows
         ]
@@ -38,116 +32,3 @@ def get_users(session : str = Cookie()):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-# --- Users ---
-@router.put("/suspend/{user}")
-def get_users(user : str, session : str = Cookie(), 
-              until : datetime.datetime = Query(None), 
-              unsuspend : bool = Query(False)):
-    try:
-        # Only admins should be allowed to suspend
-        admin = task.get_user_from_session(session)
-        if (not task.is_admin(admin)):
-            raise invalid
-        
-        user = user.replace("%20"," ")
-        if (unsuspend):
-            task.unsuspend_user(user)
-        else:
-            if (until is None):
-                task.suspend_user(user)
-            else:
-                task.suspend_user(user, until)
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-# --- Users ---
-@router.put("/ban/{user}")
-def get_users(user : str, session : str = Cookie(), 
-              unban : bool = Query(False)):
-    try:
-        # Only admins should be allowed to suspend
-        admin = task.get_user_from_session(session)
-        if (not task.is_admin(admin)):
-            raise invalid
-        
-        user = user.replace("%20"," ")
-        if (unban):
-            task.unban_user(user)
-        else:
-            task.ban_user(user)
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@router.post("")
-def new_user(user : User):
-    try:
-        user.create_user()
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-    
-
-@router.get("/admin")
-def is_admin(session : str = Cookie(alias="session")):
-    user = task.get_user_from_session(session)
-    admin = task.is_admin(user)
-    if (not admin):
-        raise invalid
-
-
-@router.get("/login")
-def login(
-    username : str = Query(None),
-    password : str = Query(None)
-):
-    try:
-        if (not task.login(username, password)):
-            raise HTTPException(status_code=401, detail="invalid credentials")
-        else:
-            token = task.create_session(username)
-            response = JSONResponse(content={"message" : "session created successfully"})
-            response.set_cookie(key="session", value=token)
-            return response
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-    
-
-@router.put("/logoff")
-def logoff(session : str = Cookie()):
-    print(session)
-    try:
-        if (not task.revoke_session(session)):
-            raise HTTPException(status_code=401, detail="invalid session token")
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@router.get("/{username}")
-def get_user(username: str):
-    try:
-        u = task.get_user(username)
-        if not u:
-            raise HTTPException(status_code=404, detail="User not found")
-        return {
-            "username": u[0],
-            "email": u[1],
-            "created_at": u[2].isoformat() if u[2] else None,
-            "role": u[3],
-            "suspended": u[4],
-            "suspend_expire": u[5].isoformat() if u[5] else None,
-        }
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))

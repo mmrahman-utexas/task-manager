@@ -26,6 +26,7 @@ export default function GroupsPage() {
 
     return (
         <>
+        {selectedGroup != null && <>
             <Modal isOpen={selectedGroup != null} onClosed={() => setSelectedGroup(null)}>
                 <ModalHeader>Group {selectedGroup.name}</ModalHeader>
                 <ModalBody>
@@ -41,6 +42,7 @@ export default function GroupsPage() {
                     <Button onClick={() => setSelectedGroup(null)}>Close</Button>
                 </ModalFooter>
             </Modal>
+        </>}
             <Container>
                 <h1>Groups</h1>
                 <Button id="refresh" onClick={() => getGroups()}><IoIosRefresh /></Button>
@@ -57,10 +59,10 @@ export default function GroupsPage() {
                         {groups.map((group) =>
                         <tr>
                             <th scope="row">{group.name}</th>
-                            <td>{group.tasks}</td>
+                            <td>{group.complete}/{group.complete+group.incomplete}</td>
                             <td>{group.managers}</td>
                             <td>
-                                <Button onClick={() => showMembers(group)}>Members</Button>
+                                <Button onClick={() => setSelectedGroup(group)}>Members</Button>
                             </td>
                         </tr>
                         )}

@@ -876,7 +876,7 @@ def get_all_visible_tasks(username : str) -> list:
 
 def get_all_visible_groups(username : str) -> list:
     """
-    Gets all groups the user is a part of
+    Gets all groups the user is a part of (or all if the user is an admin)
 
     Args:
         username (str): the username
@@ -884,8 +884,13 @@ def get_all_visible_groups(username : str) -> list:
     Returns:
         list: [(group_id,group_name,# of completed tasks,# of incomplete tasks,[manager1,manager2,...],[member1,member2,...]),...]
     """
-    gids = exec_get_all('SELECT group_id FROM rosters WHERE username = %(username)s',
-                        {'username' : username})
+    groupid_sql = ''
+    # Allow admins to view all groups while restricting non-admins
+    if not is_admin(username):
+        groupid_sql = 'SELECT group_id FROM rosters WHERE username = %(username)s'
+    else:
+        groupid_sql = 'SELECT id FROM groups'
+    gids = exec_get_all(groupid_sql,{'username' : username})
     if (gids != []):
         gids, = [tuple(row) for row in zip(*gids)]
     else: 

@@ -35,6 +35,7 @@ def rebuild_tables():
     # Seed with a default user and list for testing
     create_user('admin', ph.hash('admin123'), email='admin@example.com', role='admin')
     create_tasklist(created_by='admin', name='Default List', id=1)
+    create_group('SWEN-610')
 
 ###########################################################################
 #endregion
@@ -940,6 +941,7 @@ def get_all_visible_groups(username : str) -> list:
         managers_row = (i,[])
         users_row = (i,[])
         for j in range(last_index,len(all_members)):
+            if (all_members[j][1] is None): continue # Skip any filled in values from the LEFT JOIN
             if (all_members[j][0] == i):
                 if (all_members[j][2]):
                     managers_row[1].append(all_members[j][1])

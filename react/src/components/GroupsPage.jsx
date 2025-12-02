@@ -23,6 +23,7 @@ export default function GroupsPage() {
     }
 
     useEffect(() => {getGroups();},[]);
+    console.log(groups);
 
     return (
         <>
@@ -30,13 +31,20 @@ export default function GroupsPage() {
             <Modal isOpen={selectedGroup != null} onClosed={() => setSelectedGroup(null)}>
                 <ModalHeader>Group {selectedGroup.name}</ModalHeader>
                 <ModalBody>
+                    {(selectedGroup.users.length != 0) && 
                     <List>
-                        {selectedGroup.members.map((member) => {
-                            <li>
-                                {member}
-                            </li>
+                        {selectedGroup.users.map((user) => {
+                            return (
+                                <li>
+                                    {user}
+                                </li>
+                            );
                         })}
                     </List>
+                    }
+                    {selectedGroup.users.length == 0 && 
+                        <p>No users</p>
+                    }
                 </ModalBody>
                 <ModalFooter>
                     <Button onClick={() => setSelectedGroup(null)}>Close</Button>

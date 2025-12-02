@@ -691,6 +691,25 @@ def add_members(group_id : int, members : list) -> None:
     conn.close()
 
 
+def is_manager(user : str, group_id : int) -> bool:
+    """
+    Returns true if the user is a manager of the group
+
+    Args:
+        user (str): the username
+        group_id (int): the group id
+
+    Returns:
+        bool: whether the user is a manager of the group
+    """
+    sql = 'SELECT COUNT(*) FROM rosters WHERE \n'\
+        'username = %(username)s AND ' \
+        'group_id = %(group_id) AND ' \
+        'is_manager'
+    count, = exec_get_one(sql, {"user" : user, "group_id" : group_id})
+    return count > 0
+
+
 def get_all_groups() -> list:
     """
     Get all user groups

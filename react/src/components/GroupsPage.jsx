@@ -5,6 +5,7 @@ import { IoIosRefresh } from "react-icons/io";
 export default function GroupsPage() {
     const [groups, setGroups] = useState([]);
     const [selectedGroup, setSelectedGroup] = useState(null);
+    const [managerMask, setManagerMask] = useState([]);
 
 
     async function getGroups() {
@@ -12,7 +13,7 @@ export default function GroupsPage() {
         try {
             let response = await fetch(url, { credentials : 'include' });
             if (!response.ok) {
-            throw new Error(`Response status: ${response.status}`);
+                throw new Error(`Response status: ${response.status}`);
             }
 
             var result = await response.json();
@@ -22,7 +23,27 @@ export default function GroupsPage() {
         }
     }
 
+    async function updateManagerMask() {
+        const newManagerMask = new Array(groups.length).fill(false);
+        for (var i = 0; i < groups.length; i++) {
+        const url = `http://localhost:5000/groups/${groups[i]["id"]}`;
+            try {
+                let response = await fetch(url, { credentials : 'include' });
+                if (!response.ok) {
+                    throw new Error(`Response status: ${response.status}`);
+                }
+
+                var result = await response.json();
+                newManagerMask[i] = result["is_manager"];
+            } catch (error) {
+                console.error(error.message);
+            }
+        }
+        setManagerMask(newManagerMask);
+    }
+
     useEffect(() => {getGroups();},[]);
+    useEffect(() => {updateManagerMask();}, [groups]);
     console.log(groups);
 
     return (
@@ -64,13 +85,20 @@ export default function GroupsPage() {
                         </tr>
                     </thead>
                     <tbody>
-                        {groups.map((group) =>
+                        {groups.map((group,i) =>
                         <tr>
                             <th scope="row">{group.name}</th>
                             <td>{group.complete}/{group.complete+group.incomplete}</td>
                             <td>{group.managers}</td>
                             <td>
-                                <Button onClick={() => setSelectedGroup(group)}>Members</Button>
+                                <ButtonGroup>
+                                    <Button onClick={() => setSelectedGroup(group)}>Members</Button>
+                                    {managerMask[i] && 
+                                        <Button color="success">
+                                            Add Member
+                                        </Button>
+                                    }
+                                </ButtonGroup>
                             </td>
                         </tr>
                         )}

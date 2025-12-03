@@ -286,18 +286,16 @@
   padding: 20px;
   border-radius: 8px;
   margin: 20px 0;
-  display: flex;
-  gap: 20px;
-  align-items: flex-end;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 15px;
+  align-items: end;
 }
 
 .filter-group {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  flex: 1;
-  min-width: 200px;
 }
 
 .filter-group label {
@@ -306,7 +304,8 @@
   font-size: 14px;
 }
 
-.filter-select {
+.filter-select,
+.filter-input {
   padding: 10px;
   border: 2px solid #e0e0e0;
   border-radius: 6px;
@@ -314,14 +313,21 @@
   background: white;
   cursor: pointer;
   transition: border-color 0.3s ease;
+  font-family: inherit;
 }
 
-.filter-select:focus {
+.filter-input {
+  cursor: text;
+}
+
+.filter-select:focus,
+.filter-input:focus {
   outline: none;
   border-color: #667eea;
 }
 
-.filter-select:hover {
+.filter-select:hover,
+.filter-input:hover {
   border-color: #667eea;
 }
 
@@ -334,9 +340,70 @@
   font-size: 14px;
   cursor: pointer;
   transition: background 0.3s ease;
-  align-self: flex-end;
+  height: fit-content;
+  white-space: nowrap;
 }
 
 .clear-filters-btn:hover {
   background: #c82333;
+}
+
+/* Status badges */
+.status-badge {
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: capitalize;
+  display: inline-block;
+}
+
+.status-pending {
+  background: #ffc107;
+  color: #000;
+}
+
+.status-in-progress {
+  background: #17a2b8;
+  color: white;
+}
+
+.status-complete {
+  background: #28a745;
+  color: white;
+}
+
+.status-none {
+  background: #6c757d;
+  color: white;
+}
+
+/* Priority badges */
+.priority-badge {
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: capitalize;
+  display: inline-block;
+}
+
+.priority-low {
+  background: #28a745;
+  color: white;
+}
+
+.priority-med {
+  background: #ffc107;
+  color: #000;
+}
+
+.priority-high {
+  background: #dc3545;
+  color: white;
+}
+
+.priority-none {
+  background: #6c757d;
+  color: white;
 }

@@ -13,6 +13,10 @@ function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, onNavigateTo
   // Filter states
   const [selectedListId, setSelectedListId] = useState('');
   const [selectedTagId, setSelectedTagId] = useState('');
+  const [selectedPriority, setSelectedPriority] = useState('');
+  const [selectedStatus, setSelectedStatus] = useState('');
+  const [dueDateFrom, setDueDateFrom] = useState('');
+  const [dueDateTo, setDueDateTo] = useState('');
 
   useEffect(() => {
     loadData();
@@ -20,7 +24,7 @@ function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, onNavigateTo
 
   useEffect(() => {
     applyFilters();
-  }, [tasks, selectedListId, selectedTagId]);
+  }, [tasks, selectedListId, selectedTagId, selectedPriority, selectedStatus, dueDateFrom, dueDateTo]);
 
   async function loadData() {
     try {
@@ -78,6 +82,34 @@ function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, onNavigateTo
       });
     }
 
+    // Filter by priority
+    if (selectedPriority) {
+      filtered = filtered.filter(task => task.priority === selectedPriority);
+    }
+
+    // Filter by status
+    if (selectedStatus) {
+      filtered = filtered.filter(task => task.status === selectedStatus);
+    }
+
+    // Filter by due date range
+    if (dueDateFrom) {
+      const fromDate = new Date(dueDateFrom);
+      filtered = filtered.filter(task => {
+        if (!task.due_date) return false;
+        return new Date(task.due_date) >= fromDate;
+      });
+    }
+
+    if (dueDateTo) {
+      const toDate = new Date(dueDateTo);
+      toDate.setHours(23, 59, 59, 999); // Include the entire end date
+      filtered = filtered.filter(task => {
+        if (!task.due_date) return false;
+        return new Date(task.due_date) <= toDate;
+      });
+    }
+
     setFilteredTasks(filtered);
   }
 
@@ -93,12 +125,33 @@ function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, onNavigateTo
     setSelectedTagId(e.target.value);
   }
 
+  function handlePriorityFilterChange(e) {
+    setSelectedPriority(e.target.value);
+  }
+
+  function handleStatusFilterChange(e) {
+    setSelectedStatus(e.target.value);
+  }
+
+  function handleDueDateFromChange(e) {
+    setDueDateFrom(e.target.value);
+  }
+
+  function handleDueDateToChange(e) {
+    setDueDateTo(e.target.value);
+  }
+
   function clearFilters() {
     setSelectedListId('');
     setSelectedTagId('');
+    setSelectedPriority('');
+    setSelectedStatus('');
+    setDueDateFrom('');
+    setDueDateTo('');
   }
 
-  const displayTasks = filteredTasks.length > 0 || selectedListId || selectedTagId ? filteredTasks : tasks;
+  const hasActiveFilters = selectedListId || selectedTagId || selectedPriority || selectedStatus || dueDateFrom || dueDateTo;
+  const displayTasks = filteredTasks.length > 0 || hasActiveFilters ? filteredTasks : tasks;
 
   return (
     <div className="task-container">
@@ -124,7 +177,7 @@ function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, onNavigateTo
       {/* Filter Section */}
       <div className="filter-section">
         <div className="filter-group">
-          <label htmlFor="listFilter">Filter by Task List:</label>
+          <label htmlFor="listFilter">Task List:</label>
           <select 
             id="listFilter" 
             value={selectedListId}
@@ -141,7 +194,7 @@ function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, onNavigateTo
         </div>
 
         <div className="filter-group">
-          <label htmlFor="tagFilter">Filter by Tag:</label>
+          <label htmlFor="tagFilter">Tag:</label>
           <select 
             id="tagFilter" 
             value={selectedTagId}
@@ -157,9 +210,61 @@ function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, onNavigateTo
           </select>
         </div>
 
-        {(selectedListId || selectedTagId) && (
+        <div className="filter-group">
+          <label htmlFor="priorityFilter">Priority:</label>
+          <select 
+            id="priorityFilter" 
+            value={selectedPriority}
+            onChange={handlePriorityFilterChange}
+            className="filter-select"
+          >
+            <option value="">All Priorities</option>
+            <option value="low">Low</option>
+            <option value="med">Medium</option>
+            <option value="high">High</option>
+          </select>
+        </div>
+
+        <div className="filter-group">
+          <label htmlFor="statusFilter">Status:</label>
+          <select 
+            id="statusFilter" 
+            value={selectedStatus}
+            onChange={handleStatusFilterChange}
+            className="filter-select"
+          >
+            <option value="">All Statuses</option>
+            <option value="pending">Pending</option>
+            <option value="in progress">In Progress</option>
+            <option value="complete">Complete</option>
+          </select>
+        </div>
+
+        <div className="filter-group">
+          <label htmlFor="dueDateFrom">Due Date From:</label>
+          <input 
+            type="date" 
+            id="dueDateFrom" 
+            value={dueDateFrom}
+            onChange={handleDueDateFromChange}
+            className="filter-input"
+          />
+        </div>
+
+        <div className="filter-group">
+          <label htmlFor="dueDateTo">Due Date To:</label>
+          <input 
+            type="date" 
+            id="dueDateTo" 
+            value={dueDateTo}
+            onChange={handleDueDateToChange}
+            className="filter-input"
+          />
+        </div>
+
+        {hasActiveFilters && (
           <button onClick={clearFilters} className="clear-filters-btn">
-            Clear Filters
+            Clear All Filters
           </button>
         )}
       </div>
@@ -169,7 +274,7 @@ function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, onNavigateTo
       
       {!loading && !error && displayTasks.length === 0 && (
         <div className="no-tasks">
-          {selectedListId || selectedTagId 
+          {hasActiveFilters
             ? 'No tasks match the selected filters.' 
             : 'No tasks found.'}
         </div>
@@ -198,8 +303,16 @@ function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, onNavigateTo
                   <td>{task.id}</td>
                   <td>{task.title}</td>
                   <td>{taskLists[task.list_id] || 'Unknown'}</td>
-                  <td>{task.status || 'N/A'}</td>
-                  <td>{task.priority || 'N/A'}</td>
+                  <td>
+                    <span className={`status-badge status-${task.status ? task.status.replace(' ', '-') : 'none'}`}>
+                      {task.status || 'N/A'}
+                    </span>
+                  </td>
+                  <td>
+                    <span className={`priority-badge priority-${task.priority || 'none'}`}>
+                      {task.priority || 'N/A'}
+                    </span>
+                  </td>
                   <td>{task.due_date ? new Date(task.due_date).toLocaleDateString() : 'N/A'}</td>
                 </tr>
               ))}

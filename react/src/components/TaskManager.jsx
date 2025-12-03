@@ -18,13 +18,17 @@ function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, onNavigateTo
   const [dueDateFrom, setDueDateFrom] = useState('');
   const [dueDateTo, setDueDateTo] = useState('');
 
+  // Sort states
+  const [sortField, setSortField] = useState('id');
+  const [sortDirection, setSortDirection] = useState('asc'); // 'asc' or 'desc'
+
   useEffect(() => {
     loadData();
   }, []);
 
   useEffect(() => {
     applyFilters();
-  }, [tasks, selectedListId, selectedTagId, selectedPriority, selectedStatus, dueDateFrom, dueDateTo]);
+  }, [tasks, selectedListId, selectedTagId, selectedPriority, selectedStatus, dueDateFrom, dueDateTo, sortField, sortDirection]);
 
   async function loadData() {
     try {
@@ -103,14 +107,70 @@ function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, onNavigateTo
 
     if (dueDateTo) {
       const toDate = new Date(dueDateTo);
-      toDate.setHours(23, 59, 59, 999); // Include the entire end date
+      toDate.setHours(23, 59, 59, 999);
       filtered = filtered.filter(task => {
         if (!task.due_date) return false;
         return new Date(task.due_date) <= toDate;
       });
     }
 
+    // Apply sorting
+    filtered.sort((a, b) => {
+      let aValue, bValue;
+
+      switch(sortField) {
+        case 'id':
+          aValue = a.id;
+          bValue = b.id;
+          break;
+        case 'title':
+          aValue = (a.title || '').toLowerCase();
+          bValue = (b.title || '').toLowerCase();
+          break;
+        case 'list':
+          aValue = (taskLists[a.list_id] || '').toLowerCase();
+          bValue = (taskLists[b.list_id] || '').toLowerCase();
+          break;
+        case 'status':
+          const statusOrder = { 'pending': 1, 'in progress': 2, 'complete': 3 };
+          aValue = statusOrder[a.status] || 999;
+          bValue = statusOrder[b.status] || 999;
+          break;
+        case 'priority':
+          const priorityOrder = { 'high': 1, 'med': 2, 'low': 3 };
+          aValue = priorityOrder[a.priority] || 999;
+          bValue = priorityOrder[b.priority] || 999;
+          break;
+        case 'due_date':
+          aValue = a.due_date ? new Date(a.due_date).getTime() : 0;
+          bValue = b.due_date ? new Date(b.due_date).getTime() : 0;
+          break;
+        default:
+          return 0;
+      }
+
+      if (aValue < bValue) return sortDirection === 'asc' ? -1 : 1;
+      if (aValue > bValue) return sortDirection === 'asc' ? 1 : -1;
+      return 0;
+    });
+
     setFilteredTasks(filtered);
+  }
+
+  function handleSort(field) {
+    if (sortField === field) {
+      // Toggle direction if clicking the same field
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      // New field, default to ascending
+      setSortField(field);
+      setSortDirection('asc');
+    }
+  }
+
+  function getSortIndicator(field) {
+    if (sortField !== field) return ' ⇅';
+    return sortDirection === 'asc' ? ' ▲' : ' ▼';
   }
 
   function handleTaskClick(taskId) {
@@ -285,12 +345,24 @@ function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, onNavigateTo
           <table>
             <thead>
               <tr>
-                <th>ID</th>
-                <th>Title</th>
-                <th>Task List</th>
-                <th>Status</th>
-                <th>Priority</th>
-                <th>Due Date</th>
+                <th onClick={() => handleSort('id')} className="sortable-header">
+                  ID{getSortIndicator('id')}
+                </th>
+                <th onClick={() => handleSort('title')} className="sortable-header">
+                  Title{getSortIndicator('title')}
+                </th>
+                <th onClick={() => handleSort('list')} className="sortable-header">
+                  Task List{getSortIndicator('list')}
+                </th>
+                <th onClick={() => handleSort('status')} className="sortable-header">
+                  Status{getSortIndicator('status')}
+                </th>
+                <th onClick={() => handleSort('priority')} className="sortable-header">
+                  Priority{getSortIndicator('priority')}
+                </th>
+                <th onClick={() => handleSort('due_date')} className="sortable-header">
+                  Due Date{getSortIndicator('due_date')}
+                </th>
               </tr>
             </thead>
             <tbody>

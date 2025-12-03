@@ -407,3 +407,17 @@
   background: #6c757d;
   color: white;
 }
+
+.sortable-header {
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.2s ease;
+}
+
+.sortable-header:hover {
+  background-color: #5568d3 !important;
+}
+
+.sortable-header:active {
+  background-color: #4556b8 !important;
+}

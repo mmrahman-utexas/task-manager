@@ -45,3 +45,96 @@ def check_position(group_id : int, session : str = Cookie()):
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+class GroupRequest(BaseModel):
+    name : str
+    members : list
+
+
+# --- Create group ---
+@router.post("")
+def create_group(payload : GroupRequest, session : str = Cookie()):
+    try:
+        name = payload.name
+        members = payload.members 
+        user = task.get_user_from_session(session)
+        if user is None:
+            raise invalid   
+        
+        cleared_members = []
+        invalid_members = []
+        for member in members:
+            if task.get_user(member) != None:
+                cleared_members.append(member)
+            else:
+                invalid_members.append(member)
+        result = task.create_group(name, members=cleared_members)
+        return {"id" : result, "invalid_members" : invalid_members}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    
+
+class List(BaseModel):
+    list : list
+
+
+# --- Add list(s) to group ---
+@router.put("/{group_id}")
+def add_lists(group_id : int, payload : List, session : str = Cookie()):
+    try:
+        lists = payload.list
+        user = task.get_user_from_session(session)
+        if user is None:
+            raise invalid   
+        for payload in lists:
+            task.update_tasklist(payload, group_id = group_id)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    
+
+@router.delete("/{group_id}")
+def delete_group(group_id : int, session : str = Cookie()):
+    try:
+        user = task.get_user_from_session(session)
+        if user is None:
+            raise invalid   
+        if (task.is_admin(user) or task.is_manager(user, group_id)):
+            task.delete_group(group_id)
+        else:
+            raise invalid
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    
+
+@router.post("/{group_id}")
+def add_members(group_id : int, payload : List, session : str = Cookie()):
+    try:
+        members = payload.list
+        print(members)
+        user = task.get_user_from_session(session)
+        if user is None:
+            raise invalid   
+        
+        cleared_members = []
+        invalid_members = []
+        for member in members:
+            if task.get_user(member) != None:
+                cleared_members.append(member)
+            else:
+                invalid_members.append(member)
+        if (task.is_admin(user) or task.is_manager(user, group_id)):
+            task.add_members(group_id, cleared_members)
+        else:
+            raise invalid
+        return {"invalid_members" : invalid_members}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))

@@ -163,7 +163,7 @@ function App() {
       case "tasks":
         return (
           <>
-            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin}/>
+            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError)}/>
             <TaskManager 
               onNavigateToAddTask={() => setCurrentView("addTask")} 
               onNavigateToTaskDetail={(taskId) => {
@@ -179,14 +179,14 @@ function App() {
       case "addTask":
         return (
           <>
-            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin}/>
+            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError)}/>
             <AddTask onNavigateBack={() => setCurrentView("tasks")} />
           </>
         );
       case "createList":
         return (
           <>
-            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin}/>
+            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError)}/>
             <CreateTaskList onNavigateBack={() => setCurrentView("tasks")} />
           </>
         );

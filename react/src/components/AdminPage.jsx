@@ -30,7 +30,7 @@ export default function AdminPage() {
     }
 
     async function handlePromote() {
-        
+        // TODO
     }
 
 

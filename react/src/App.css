@@ -30,11 +30,10 @@
   top: 0px;
   left: 0px;
   width: 100vw;
-  height: 1em;
 }
 
 #refresh {
-  float: right;
+  float: left;
 }
 
 .adminActions>* {

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Button, Col, Container, Navbar, Row } from 'reactstrap';
+import { Button, Col, Container, Nav, Navbar, NavbarBrand, NavItem, Row } from 'reactstrap';
 import '../styles/TaskManager.css';
 
 
@@ -7,24 +7,35 @@ export default function NavigationBanner({ isAdmin, viewSetter, onLogoff }) {
 
     return (
         <>
-            <Navbar id="navigation">
+            <Navbar id="navigation" color="light">
+                <NavbarBrand>Task Master</NavbarBrand>
                 { isAdmin &&
-                    <Button onClick={() => viewSetter("admin")}>
-                        Go to Admin Page
+                <Nav>
+                    <Button onClick={() => viewSetter("admin")} color="">
+                            Go to Admin Page
                     </Button>
+                </Nav>
                 }
-                <Button onClick={() => viewSetter("groups")}>
+                <Nav>
+                <Button onClick={() => viewSetter("groups")} color="">
                     Go to Groups Page
                 </Button>
-                <Button onClick={() => viewSetter("account")}>
+                </Nav>
+                <Nav>
+                <Button onClick={() => viewSetter("account")} color="">
                     Go to Account Page
                 </Button>
-                <Button onClick={() => viewSetter("tasks")}>
+                </Nav>
+                <Nav>
+                <Button onClick={() => viewSetter("tasks")} color="">
                     Go to Task Page
                 </Button>
-                <Button type="button" onClick={() => {onLogoff(); viewSetter("account");}}>
+                </Nav>
+                <Nav>
+                <Button type="button" onClick={() => {onLogoff(); viewSetter("account");}} color="">
                     Logoff
                 </Button>
+                </Nav>
             </Navbar>
         </>
     );

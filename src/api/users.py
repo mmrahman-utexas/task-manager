@@ -59,6 +59,28 @@ def get_users(user : str, session : str = Cookie(),
         raise HTTPException(status_code=500, detail=str(e))
 
 
+class Role(BaseModel):
+    role : str
+
+
+# --- Users ---
+@router.put("/promote/{user}")
+def get_users(user : str, payload : Role, session : str = Cookie()):
+    try:
+        # Only admins should be allowed to pro/demote
+        admin = task.get_user_from_session(session)
+        if (not task.is_admin(admin)):
+            raise invalid
+        
+        user = user.replace("%20"," ")
+        role = payload.role
+        task.update_user(user, role=role)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 # --- Users ---
 @router.put("/ban/{user}")
 def get_users(user : str, session : str = Cookie(), 

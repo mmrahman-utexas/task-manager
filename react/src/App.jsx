@@ -8,8 +8,9 @@ import CreateTag from './components/CreateTag';
 import NavigationBanner from './components/NavigationBanner';
 import AdminPage from './components/AdminPage';
 import 'bootstrap/dist/css/bootstrap.min.css';
-import { Alert, Button, Col, Container, Form, FormGroup, Input, Label, Modal, ModalBody, ModalHeader, Row } from 'reactstrap';
+import { Alert, Button, Col, Container, Form, FormGroup, Input, Label, Modal, ModalBody, ModalFooter, ModalHeader, Row } from 'reactstrap';
 import GroupsPage from './components/GroupsPage';
+import StatsPage from './components/StatsPage';
 
 
 
@@ -25,8 +26,7 @@ async function login(event, setter, viewSetter, adminSetter) {
     if (!response.ok) {
       throw new Error(`Response status: ${response.status}, ${response.statusText}`);
     }
-    console.log(response.status);
-    if (response.status != 401) {
+    if (response.status === 200) {
       // Clear the fields if successful
       event.target.reset();
       setter("Login successful!");
@@ -51,7 +51,7 @@ async function login(event, setter, viewSetter, adminSetter) {
   }
 }
 
-async function createAccount(event, setter) {
+async function createAccount(event, setter, loginSetter, viewSetter, adminSetter, creatingSetter) {
   // Request url
   const url = "http://localhost:5000/users";
   // User input field values
@@ -67,6 +67,10 @@ async function createAccount(event, setter) {
   if (email == "") {
     setter("Email is required.");
     throw new Error("Email is required.");
+  }
+  if (!email.includes("@") || !email.includes(".")) {
+    setter("Please enter a valid email.");
+    throw new Error("Please enter a valid email.");
   }
   if (password == "") {
     setter("Please enter a valid password.");
@@ -93,8 +97,10 @@ async function createAccount(event, setter) {
       throw new Error(`Response status: ${response.status}, ${response.statusText}`);
     }
     // Clear the fields if successful
-    event.target.reset();
     setter("Account creation successful!");
+    login(event,loginSetter, viewSetter, adminSetter);
+    event.target.reset();
+    creatingSetter(false);
   } catch (error) {
     console.error(error.message);
     setter(error.message);
@@ -121,27 +127,7 @@ async function logoff(setter) {
   }
 }
 
-function Fields({buttonName, onSubmit, email = false}) {
-  if (email) {
-    var emailInput = (<Input name="email" type="text" placeholder="email"></Input>)
-  }
-  return (
-    <>
-      <Container className="input">
-        <Form id="logIn" onSubmit={onSubmit}>
-          <Input name="username" type="text" placeholder="username"></Input>
-          {emailInput}
-          <Input name="password" type="text" placeholder="password"></Input>
-          <Button type="submit">{buttonName}</Button>
-        </Form>
-      </Container>
-    </>
-  );
-}
-
 function App() {
-  let lambda = (e, func, errorSetter) => {e.preventDefault(); func(e, errorSetter);};
-
   var [accountError, setAccountError] = useState("");
   var [loginError, setLoginError] = useState("");
   var [currentView, setCurrentView] = useState("account");
@@ -230,36 +216,50 @@ function App() {
           </>
         );
 
+      case "stats":
+        return (
+          <>
+            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError)}/>
+            <StatsPage/>
+          </>
+        );
+
       case "account":
       default:
         return (
           <>
             <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError)}/>
             <h1>Login</h1>
+            <Modal isOpen={creatingAccount}>
+              <ModalHeader>Create Account</ModalHeader>
+              <ModalBody>
+                <Alert id="account error" isOpen={accountError != ""} color={accountError.includes("success") ? "success" : "warning"}>{accountError}</Alert>
+                <Form id="createaccount" onSubmit={(e) => {
+                  e.preventDefault(); 
+                  console.log(createAccount(e, setAccountError, setLoginError, setCurrentView, setIsAdmin, setCreatingAccount));
+                  }}>
+                    <FormGroup><Input type="text" name="username" placeholder="Username"></Input></FormGroup>
+                    <FormGroup><Input type="text" name="email" placeholder="Email"></Input></FormGroup>
+                    <FormGroup><Input type="text" name="password" placeholder="Password"></Input></FormGroup>
+                </Form>
+              </ModalBody>
+              <ModalFooter>
+                <Button onClick={() => setCreatingAccount(false)}>Cancel</Button>
+                <Button type="submit" form="createaccount" color="success">Create Account</Button>
+              </ModalFooter>
+            </Modal>
             <Container>
               <Row>
-                <Col xs={{size:6,offset:3}}>
-                  <Modal isOpen={creatingAccount}>
-                    <ModalHeader>Create Account</ModalHeader>
-                    <ModalBody>
-                      <Alert id="account error" isOpen={accountError != ""} color={accountError.includes("success") ? "success" : "warning"}>{accountError}</Alert>
-                      <Fields buttonName="Create Account" onSubmit={(e) => {lambda(e,createAccount,setAccountError); setCreatingAccount(false);}} email={true}></Fields>
-                    </ModalBody>
-                  </Modal>
-
+                <Col>
                   <Alert id="login error" isOpen={loginError != ""} color={loginError.includes("success") ? "success" : "warning"}>{loginError}</Alert>
-                  <Form onSubmit={(e) => {e.preventDefault(); login(e,setLoginError,setCurrentView,setIsAdmin); setCurrentView("tasks");}}>
+                  <Form onSubmit={(e) => {e.preventDefault(); login(e,setLoginError,setCurrentView,setIsAdmin);}}>
                     <FormGroup><Input type="text" name="username" placeholder="Username"></Input></FormGroup>
                     <FormGroup><Input type="text" name="password" placeholder="Password"></Input></FormGroup>
                     <FormGroup><Button type="submit">Login</Button></FormGroup>
                   </Form>
                 </Col>
               </Row>
-              <Row>
-                <Col xs={{size:6,offset:3}}>
-                  <Button onClick={() => setCreatingAccount(true)}>Create Account</Button>
-                </Col>
-              </Row>
+              <Button onClick={() => setCreatingAccount(true)}>Create Account</Button>
             </Container>
           </>
         );

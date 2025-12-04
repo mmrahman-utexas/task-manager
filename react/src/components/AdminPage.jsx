@@ -30,7 +30,23 @@ export default function AdminPage() {
     }
 
     async function handlePromote() {
-        // TODO
+        const url = BASE + `users/promote/${selectedUser.username}`;
+        const newRole = selectedUser.role == 'user' ? 'moderator' : 'user';
+
+        try {
+            const response = await fetch(url, {
+                credentials : 'include',
+                body : JSON.stringify({"role" : newRole}),
+                headers : { "Content-Type" : "application/json"},
+                method : 'PUT'
+            });
+            if (!response.ok) {
+                throw new Error(`Response status: ${response.status}`);
+            }
+            getUsers();
+        } catch (error) {
+            console.log(error.message);
+        }
     }
 
 
@@ -82,7 +98,15 @@ export default function AdminPage() {
             </Modal>
             
             {/* Promoting Modal */}
-            <Modal isOpen={adminAction == "Promoting"}>Promote?</Modal>
+            {selectedUser != null && 
+            <Modal isOpen={adminAction == "Promoting"}>
+                <ModalHeader>{selectedUser.role == 'user' ? "Pro" : "De"}mote {selectedUser.username}?</ModalHeader>
+                <ModalFooter>
+                    <Button type="submit" onClick={(e) => {e.preventDefault(); setAdminAction("None");}}>Cancel</Button>
+                    <Button color={selectedUser.role == 'user' ? "success" : "warning"}type="submit" onClick={(e) => {e.preventDefault(); handlePromote(); setAdminAction("None");}}>{selectedUser.role == 'user' ? "Promote" : "Demote"}</Button>
+                </ModalFooter>
+            </Modal>
+            }
             <Container>
                 <h1>Admin</h1>
                 <Button id="refresh" onClick={() => getUsers()}><IoIosRefresh /></Button>
@@ -111,6 +135,12 @@ export default function AdminPage() {
                             <td><Badge color={user.banned ? "danger" : "secondary"}>{user.banned ? "Yes" : "No"}</Badge></td>
                             <td>
                                 <ButtonGroup>
+                                    {user.role != 'admin' && 
+                                        <Button color="success" onClick={() => {
+                                            setAdminAction("Promoting"); setSelectedUser(user)}}>
+                                                {user.role == 'user' ? "Pro" : "De"}mote
+                                        </Button>
+                                    }
                                     <Button color="warning" onClick={() => {
                                         setAdminAction("Suspending"); setSelectedUser(user)}}>
                                             {user.suspended ? "Unsuspend" : "Suspend"}
@@ -118,10 +148,6 @@ export default function AdminPage() {
                                     <Button color="danger" onClick={() => {
                                         setAdminAction("Banning"); setSelectedUser(user)}}>
                                             Ban
-                                    </Button>
-                                    <Button color="success" onClick={() => {
-                                        setAdminAction("Promoting"); setSelectedUser(user)}}>
-                                            Promote
                                     </Button>
                                 </ButtonGroup>
                             </td>

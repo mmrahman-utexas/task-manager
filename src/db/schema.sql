@@ -25,7 +25,8 @@ CREATE TYPE priority AS ENUM (
 
 CREATE TYPE role AS ENUM (
   'user',
-  'admin'
+  'admin',
+  'moderator'
 );
 
 CREATE TYPE status AS ENUM (

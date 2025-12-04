@@ -8,14 +8,13 @@ export default function NavigationBanner({ isAdmin, viewSetter, onLogoff }) {
     return (
         <>
             <Navbar id="navigation" color="light">
-                <NavbarBrand>Task Master</NavbarBrand>
+                <NavbarBrand href="http://localhost:5173/">Task Master</NavbarBrand>
                 { isAdmin &&
                 <Nav>
-                    <Button onClick={() => viewSetter("admin")} color="">
-                            Admin
-                    </Button>
-                </Nav>
-                }
+                <Button onClick={() => viewSetter("admin")} color="">
+                    Admin
+                </Button>
+                </Nav>}
                 <Nav>
                 <Button onClick={() => viewSetter("groups")} color="">
                     Groups
@@ -26,11 +25,11 @@ export default function NavigationBanner({ isAdmin, viewSetter, onLogoff }) {
                     Tasks
                 </Button>
                 </Nav>
-                {/* <Nav>
-                <Button onClick={() => viewSetter("account")} color="">
-                    Account
+                <Nav>
+                <Button onClick={() => viewSetter("stats")} color="">
+                    Stats
                 </Button>
-                </Nav> */}
+                </Nav>
                 <Nav>
                 <Button type="button" onClick={() => {onLogoff(); viewSetter("account");}} color="">
                     Logoff

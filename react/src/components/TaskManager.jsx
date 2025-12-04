@@ -227,9 +227,9 @@ function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, onNavigateTo
         <button onClick={onNavigateToCreateTag} className="primary-btn">
           Create Tag
         </button>
-        <button onClick={() => viewSetter("users")} className="primary-btn">
+        {/* <button onClick={() => viewSetter("users")} className="primary-btn">
           Account Page
-        </button>
+        </button> */}
       </div>
 
       <h2>Your Tasks</h2>

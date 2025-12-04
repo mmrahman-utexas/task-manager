@@ -314,6 +314,7 @@
   cursor: pointer;
   transition: border-color 0.3s ease;
   font-family: inherit;
+  color:#555;
 }
 
 .filter-input {

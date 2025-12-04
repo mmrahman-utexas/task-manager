@@ -8,7 +8,7 @@ import CreateTag from './components/CreateTag';
 import NavigationBanner from './components/NavigationBanner';
 import AdminPage from './components/AdminPage';
 import 'bootstrap/dist/css/bootstrap.min.css';
-import { Alert, Button, Col, Container, Form, Input } from 'reactstrap';
+import { Alert, Button, Col, Container, Form, FormGroup, Input, Label, Modal, ModalBody, ModalHeader, Row } from 'reactstrap';
 import GroupsPage from './components/GroupsPage';
 
 
@@ -25,18 +25,25 @@ async function login(event, setter, viewSetter, adminSetter) {
     if (!response.ok) {
       throw new Error(`Response status: ${response.status}, ${response.statusText}`);
     }
-    // Clear the fields if successful
-    event.target.reset();
-    setter("Login successful!");
-    viewSetter("tasks");
-    
-    // Checking for admin status
-    let admin_url = "http://localhost:5000/users/admin"
-    let admin_response = await fetch(admin_url, { credentials : 'include' });
-    if (!admin_response.ok) {
-      adminSetter(false);
+    console.log(response.status);
+    if (response.status != 401) {
+      // Clear the fields if successful
+      event.target.reset();
+      setter("Login successful!");
+      viewSetter("tasks");
+      
+      // Checking for admin status
+      let admin_url = "http://localhost:5000/users/admin"
+      let admin_response = await fetch(admin_url, { credentials : 'include' });
+      if (!admin_response.ok) {
+        adminSetter(false);
+      } else {
+        adminSetter(true);
+      }
+
     } else {
-      adminSetter(true);
+      setter("Invalid username or password.");
+      throw new Error("Invalid username or password.");
     }
   } catch (error) {
     console.error(error.message);
@@ -133,7 +140,6 @@ function Fields({buttonName, onSubmit, email = false}) {
 }
 
 function App() {
-  let lambda_log_on = (e, func, errorSetter, viewSetter, adminSetter) => {e.preventDefault(); func(e, errorSetter,viewSetter,adminSetter);};
   let lambda = (e, func, errorSetter) => {e.preventDefault(); func(e, errorSetter);};
 
   var [accountError, setAccountError] = useState("");
@@ -141,6 +147,7 @@ function App() {
   var [currentView, setCurrentView] = useState("account");
   var [isAdmin, setIsAdmin] = useState(false);
   var [selectedTaskId, setSelectedTaskId] = useState(null);
+  var [creatingAccount, setCreatingAccount] = useState(false);
 
   let checkAdmin = async () => {
     try {
@@ -228,15 +235,31 @@ function App() {
         return (
           <>
             <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError)}/>
-            <h1>Account Page</h1>
+            <h1>Login</h1>
             <Container>
-              <Col xs={{size:6,offset:3}}>
-                <Alert id="account error" isOpen={accountError != ""} color={accountError.includes("success") ? "success" : "warning"}>{accountError}</Alert>
-                <Fields buttonName="Create Account" onSubmit={(e) => lambda(e,createAccount,setAccountError)} email={true}></Fields>
+              <Row>
+                <Col xs={{size:6,offset:3}}>
+                  <Modal isOpen={creatingAccount}>
+                    <ModalHeader>Create Account</ModalHeader>
+                    <ModalBody>
+                      <Alert id="account error" isOpen={accountError != ""} color={accountError.includes("success") ? "success" : "warning"}>{accountError}</Alert>
+                      <Fields buttonName="Create Account" onSubmit={(e) => {lambda(e,createAccount,setAccountError); setCreatingAccount(false);}} email={true}></Fields>
+                    </ModalBody>
+                  </Modal>
 
-                <Alert id="login error" isOpen={loginError != ""} color={loginError.includes("success") ? "success" : "warning"}>{loginError}</Alert>
-                <Fields buttonName="Login"          onSubmit={(e) => lambda_log_on(e,login,setLoginError,setCurrentView,setIsAdmin)}></Fields>
-              </Col>
+                  <Alert id="login error" isOpen={loginError != ""} color={loginError.includes("success") ? "success" : "warning"}>{loginError}</Alert>
+                  <Form onSubmit={(e) => {e.preventDefault(); login(e,setLoginError,setCurrentView,setIsAdmin); setCurrentView("tasks");}}>
+                    <FormGroup><Input type="text" name="username" placeholder="Username"></Input></FormGroup>
+                    <FormGroup><Input type="text" name="password" placeholder="Password"></Input></FormGroup>
+                    <FormGroup><Button type="submit">Login</Button></FormGroup>
+                  </Form>
+                </Col>
+              </Row>
+              <Row>
+                <Col xs={{size:6,offset:3}}>
+                  <Button onClick={() => setCreatingAccount(true)}>Create Account</Button>
+                </Col>
+              </Row>
             </Container>
           </>
         );

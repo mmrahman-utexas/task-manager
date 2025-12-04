@@ -691,6 +691,20 @@ def add_members(group_id : int, members : list) -> None:
     conn.close()
 
 
+def add_manager(group_id : int, user : str) -> None:
+    """
+    Adds or updates the user to manager status
+
+    Args:
+        group_id (int): the group id
+        user (str): the username
+    """
+    sql = 'INSERT INTO rosters(username, group_id, is_manager) \n'\
+        'VALUES(%(user)s,%(group_id)s,TRUE) \n' \
+        'ON CONFLICT(username, group_id) DO UPDATE SET is_manager = TRUE'
+    exec_commit(sql, {"group_id" : group_id, "user" : user})
+
+
 def is_manager(user : str, group_id : int) -> bool:
     """
     Returns true if the user is a manager of the group
@@ -704,9 +718,9 @@ def is_manager(user : str, group_id : int) -> bool:
     """
     sql = 'SELECT COUNT(*) FROM rosters WHERE \n'\
         'username = %(username)s AND ' \
-        'group_id = %(group_id) AND ' \
+        'group_id = %(group_id)s AND ' \
         'is_manager'
-    count, = exec_get_one(sql, {"user" : user, "group_id" : group_id})
+    count, = exec_get_one(sql, {"username" : user, "group_id" : group_id})
     return count > 0
 
 
@@ -809,7 +823,7 @@ def verify_session(session : str, timestamp : datetime.datetime = datetime.datet
         'SELECT username FROM sessions \n' \
         'WHERE session_id = %(session)s \n' \
         'AND expires_at > %(timestamp)s \n' \
-        'AND (revoked_at IS NULL OR revoked_at < %(timestamp)s)'
+        'AND (revoked_at IS NULL OR revoked_at > %(timestamp)s)'
     username = exec_get_one(sql, {"session" : session, "timestamp" : timestamp})
     if (username is None):
         return False

@@ -38,7 +38,7 @@ def check_position(group_id : int, session : str = Cookie()):
     try:
         user = task.get_user_from_session(session)
         if user is None:
-            raise invalid   
+            raise invalid
         result = task.is_admin(user) or task.is_manager(user, group_id)
         return {"is_manager" : result}
     except HTTPException:
@@ -69,8 +69,9 @@ def create_group(payload : GroupRequest, session : str = Cookie()):
                 cleared_members.append(member)
             else:
                 invalid_members.append(member)
-        result = task.create_group(name, members=cleared_members)
-        return {"id" : result, "invalid_members" : invalid_members}
+        group = task.create_group(name, members=cleared_members)
+        task.add_manager(group,user)
+        return {"id" : group, "invalid_members" : invalid_members}
     except HTTPException:
         raise
     except Exception as e:
@@ -117,7 +118,6 @@ def delete_group(group_id : int, session : str = Cookie()):
 def add_members(group_id : int, payload : List, session : str = Cookie()):
     try:
         members = payload.list
-        print(members)
         user = task.get_user_from_session(session)
         if user is None:
             raise invalid   

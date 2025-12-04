@@ -12,25 +12,25 @@ export default function NavigationBanner({ isAdmin, viewSetter, onLogoff }) {
                 { isAdmin &&
                 <Nav>
                     <Button onClick={() => viewSetter("admin")} color="">
-                            Go to Admin Page
+                            Admin
                     </Button>
                 </Nav>
                 }
                 <Nav>
                 <Button onClick={() => viewSetter("groups")} color="">
-                    Go to Groups Page
-                </Button>
-                </Nav>
-                <Nav>
-                <Button onClick={() => viewSetter("account")} color="">
-                    Go to Account Page
+                    Groups
                 </Button>
                 </Nav>
                 <Nav>
                 <Button onClick={() => viewSetter("tasks")} color="">
-                    Go to Task Page
+                    Tasks
                 </Button>
                 </Nav>
+                {/* <Nav>
+                <Button onClick={() => viewSetter("account")} color="">
+                    Account
+                </Button>
+                </Nav> */}
                 <Nav>
                 <Button type="button" onClick={() => {onLogoff(); viewSetter("account");}} color="">
                     Logoff

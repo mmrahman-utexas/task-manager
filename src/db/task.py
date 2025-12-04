@@ -934,6 +934,29 @@ def get_all_visible_tasks(username : str) -> list:
     return result
 
 
+def get_all_visible_tasklists(username : str) -> list:
+    """
+    Gets all tasklists visible to a user (i.e. created by or a shared list)
+
+    Args:
+        username (str): the username
+
+    Returns:
+        list: [(id,created_by,name,group_id),...]
+    """
+    gids = exec_get_all('SELECT group_id FROM rosters WHERE username = %(username)s',
+                        {'username' : username})
+    if (gids != []):
+        gids, = [list(row) for row in zip(*gids)]
+
+    sql = \
+        'SELECT l.* FROM lists AS l \n' \
+        'LEFT JOIN rosters AS r ON l.group_id = r.group_id \n' \
+        'WHERE l.created_by = %(username)s OR r.username = %(username)s'
+    result = exec_get_all(sql, {'username' : username}) 
+    return result
+
+
 def get_all_visible_groups(username : str) -> list:
     """
     Gets all groups the user is a part of (or all if the user is an admin)

@@ -20,7 +20,7 @@ def get_lists(session: str = Cookie()):
         user = task.get_user_from_session(session)
         if user is None:
             raise invalid
-        rows = task.get_all_tasklists()
+        rows = task.get_all_visible_tasklists(user)
         # lists: (id,created_by,name,group_id)
         return [
             {

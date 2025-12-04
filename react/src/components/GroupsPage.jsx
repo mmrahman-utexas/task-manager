@@ -22,6 +22,7 @@ export default function GroupsPage() {
 
             var result = await response.json();
             setGroups(result);
+            console.log(result);
         } catch (error) {
             console.error(error.message);
         }
@@ -257,7 +258,13 @@ export default function GroupsPage() {
                         <tr>
                             <th scope="row">{group.name}</th>
                             <td>{group.complete}/{group.complete+group.incomplete}</td>
-                            <td>{group.managers}</td>
+                            <td>{group.managers.map((manager,i) => {
+                                let result = manager;
+                                if (i < group.managers.length-1) {
+                                    result += ", " // Adding commas to separate
+                                }
+                                return result;
+                            })}</td>
                             <td>
                                 <ButtonGroup>
                                     <Button onClick={() => {setSelectedGroup(group); setGroupAction("Checking")}}>Members</Button>

@@ -33,9 +33,35 @@ def rebuild_tables():
     conn.close()
     
     # Seed with a default user and list for testing
-    create_user('admin', ph.hash('admin123'), email='admin@example.com', role='admin')
-    create_tasklist(created_by='admin', name='Default List')
-    create_group('SWEN-610')
+    # create_user('admin', ph.hash('admin123'), email='admin@example.com', role='admin')
+    # create_tasklist(created_by='admin', name='Default List')
+    # create_group('SWEN-610')
+
+
+def populate_sample_tables():
+    conn = connect()
+    cur = conn.cursor()
+
+    base = "src/db/data/"
+
+    tables = {
+        'users' : "users.csv",
+        'groups' : "groups.csv",
+        'lists' : "lists.csv",
+        'tasks' : "tasks.csv",
+        'rosters' : "rosters.csv",
+        'tags' : "tags.csv",
+        'tagging' : "tagging.csv"
+    }
+    # The sample data tables were generated with assistance from chatGPT
+    for table, path in tables.items():
+        with open(base + path, encoding='utf-8-sig') as f:
+            next(f) # Skip first row (headers)
+            cur.copy_from(f, table, sep = ',', null = '')
+
+    conn.commit()
+    conn.close()
+
 
 ###########################################################################
 #endregion

@@ -65,14 +65,16 @@ export default function StatsPage() {
             <Col>
             <Card className="h-100">
                 <CardHeader>
-                    You've owned
+                    You own
                 </CardHeader>
                 <CardBody>
                     <h1>{stats.lists_owned} List{stats.lists_owned != 1 ? "s" : ""}</h1>
                 </CardBody>
-                <CardFooter>
-                    Way to stay organized!
-                </CardFooter>
+                {stats.lists_owned >= 3 &&  
+                    <CardFooter>
+                        Way to stay organized!
+                    </CardFooter>
+                }   
             </Card>
             </Col>
             <Col>
@@ -83,9 +85,11 @@ export default function StatsPage() {
                 <CardBody>
                     <h1>{stats.groups_joined} Group{stats.groups_joined != 1 ? "s" : ""}</h1>
                 </CardBody>
+                {stats.groups_joined >= 3 && 
                 <CardFooter>
                     You're a real team player!
                 </CardFooter>
+                }
             </Card>
             </Col>
             <Col>
@@ -96,9 +100,11 @@ export default function StatsPage() {
                 <CardBody>
                     <h1>{stats.groups_maintained} Group{stats.groups_maintained != 1 ? "s" : ""}</h1>
                 </CardBody>
-                <CardFooter>
-                    People really rely on you!
-                </CardFooter>
+                {stats.groups_maintained > 0 && 
+                    <CardFooter>
+                        People really rely on you!
+                    </CardFooter>
+                }
             </Card>
             </Col>
                 </Row>

@@ -98,9 +98,25 @@ async function createAccount(event, setter, loginSetter, viewSetter, adminSetter
     }
     // Clear the fields if successful
     setter("Account creation successful!");
-    login(event,loginSetter, viewSetter, adminSetter);
+    await login(event,loginSetter, viewSetter, adminSetter);
     event.target.reset();
     creatingSetter(false);
+
+    // Creates a new task list on account creation (if needed later)
+    // try {
+    //   const url = "http://localhost:5000/tasklists"
+    //   const list_response = await fetch(url, {
+    //     credentials : 'include',
+    //     headers : {"Content-Type":"application/json"},
+    //     body : JSON.stringify({
+    //       "name" : "Default List",
+    //       "created_by" : username
+    //     }),
+    //     method : "POST"
+    //   })
+    // } catch(error) {
+    //   console.error(error.message);
+    // }
   } catch (error) {
     console.error(error.message);
     setter(error.message);

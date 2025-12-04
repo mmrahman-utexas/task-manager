@@ -1077,7 +1077,7 @@ def get_stats(user : str) -> dict:
     
     tasks = get_all_visible_tasks(user)
     for task in tasks:
-        if task[5] == user and task[4] == 'complete':
+        if task[4] == 'complete':
             tasks_completed += 1
     
     lists_owned, = exec_get_one('SELECT COUNT(*) FROM lists WHERE created_by = %(user)s', {"user" : user})

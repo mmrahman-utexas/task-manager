@@ -46,10 +46,10 @@ export default function StatsPage() {
             <Col>
             <Card className="h-100">
                 <CardHeader>
-                    You've Completed
+                    You and your team have completed
                 </CardHeader>
                 <CardBody>
-                    <h1>{stats.tasks_completed} Tasks</h1>
+                    <h1>{stats.tasks_completed} Task{stats.tasks_completed != 1 ? "s" : ""}</h1>
                 </CardBody>
                 <CardFooter>
                     {

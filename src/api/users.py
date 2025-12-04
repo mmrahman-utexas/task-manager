@@ -150,6 +150,20 @@ def logoff(session : str = Cookie()):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@router.get("/stats")
+def get_stats(session : str = Cookie()):
+    try:
+        user = task.get_user_from_session(session)
+        if user is None:
+            raise invalid
+        
+        return {"stats" : task.get_stats(user)}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    
+
 @router.get("/{username}")
 def get_user(username: str):
     try:
@@ -168,3 +182,4 @@ def get_user(username: str):
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+    

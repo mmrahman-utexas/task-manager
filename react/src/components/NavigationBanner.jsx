@@ -7,7 +7,7 @@ export default function NavigationBanner({ isAdmin, viewSetter, onLogoff }) {
 
     return (
         <>
-            <Navbar id="navigation" color="light">
+            <Navbar id="navigation" color="light" fixed="top">
                 <NavbarBrand href="http://localhost:5173/">Task Master</NavbarBrand>
                 { isAdmin &&
                 <Nav>

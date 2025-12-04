@@ -216,11 +216,11 @@ export default function GroupsPage() {
                         <FormGroup>
                             <Label for="grouplists">Add tasklists?</Label>
                             {lists.length == 0 && <p>(No unasigned tasklists)</p>}
+                            <Input multiple type="select" name="lists">
                             {lists.length > 0 && lists.map((list) => (
-                                <Input multiple type="select" name="lists">
-                                    <option id={list.id}>{list.name}</option>
-                                </Input>
+                                <option id={list.id}>{list.name}</option>
                             ))}
+                            </Input>
                         </FormGroup>
                     </Form>
                 </ModalBody>

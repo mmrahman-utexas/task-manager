@@ -1001,6 +1001,50 @@ def get_all_visible_groups(username : str) -> list:
     return result
 
 
+def get_stats(user : str) -> dict:
+    """
+    Gets the stats for the user
+
+    Args:
+        user (str): the username
+
+    Returns:
+        dict: {member_since, member_days, tasks_completed, lists_owned, 
+               groups_maintained, groups_joined}
+    """
+    member_since : datetime.date = None
+    member_days : int = 0
+    tasks_completed : int = 0
+    lists_owned : int = 0
+    groups_maintained : int = 0
+    groups_joined : int = 0
+
+    member_since, = exec_get_one('SELECT created_at FROM users WHERE username = %(user)s', {"user":user})
+    member_days = (datetime.date.today() - member_since).days
+    
+    tasks = get_all_visible_tasks(user)
+    for task in tasks:
+        if task[5] == user and task[4] == 'complete':
+            tasks_completed += 1
+    
+    lists_owned, = exec_get_one('SELECT COUNT(*) FROM lists WHERE created_by = %(user)s', {"user" : user})
+
+    groups = get_all_visible_groups(user)
+    for group in groups:
+        if user in group[4]:
+            groups_maintained += 1
+        groups_joined += 1
+
+
+    return {
+        "member_since" : member_since,
+        "member_days" : member_days, 
+        "tasks_completed" : tasks_completed, 
+        "lists_owned" : lists_owned, 
+        "groups_maintained" : groups_maintained, 
+        "groups_joined" : groups_joined
+    }
+
 ###########################################################################
 #endregion
 ###########################################################################

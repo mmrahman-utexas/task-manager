@@ -136,11 +136,11 @@ export default function AdminPage() {
                             <td>
                                 <ButtonGroup>
                                     {user.role != 'admin' && 
+                                    <>
                                         <Button color="success" onClick={() => {
                                             setAdminAction("Promoting"); setSelectedUser(user)}}>
                                                 {user.role == 'user' ? "Pro" : "De"}mote
                                         </Button>
-                                    }
                                     <Button color="warning" onClick={() => {
                                         setAdminAction("Suspending"); setSelectedUser(user)}}>
                                             {user.suspended ? "Unsuspend" : "Suspend"}
@@ -149,6 +149,8 @@ export default function AdminPage() {
                                         setAdminAction("Banning"); setSelectedUser(user)}}>
                                             Ban
                                     </Button>
+                                    </>
+                                }
                                 </ButtonGroup>
                             </td>
                         </tr>

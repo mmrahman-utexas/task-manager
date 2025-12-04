@@ -8,7 +8,7 @@ router = APIRouter(prefix="/groups", tags=["groups"])
 
 # --- Groups ---
 @router.get("")
-def get_users(session : str = Cookie()):
+def get_groups(session : str = Cookie()):
     try:
         user = task.get_user_from_session(session)
         if user is None:

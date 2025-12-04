@@ -256,7 +256,7 @@ function App() {
                   }}>
                     <FormGroup><Input type="text" name="username" placeholder="Username"></Input></FormGroup>
                     <FormGroup><Input type="text" name="email" placeholder="Email"></Input></FormGroup>
-                    <FormGroup><Input type="text" name="password" placeholder="Password"></Input></FormGroup>
+                    <FormGroup><Input type="password" name="password" placeholder="Password"></Input></FormGroup>
                 </Form>
               </ModalBody>
               <ModalFooter>
@@ -270,7 +270,7 @@ function App() {
                   <Alert id="login error" isOpen={loginError != ""} color={loginError.includes("success") ? "success" : "warning"}>{loginError}</Alert>
                   <Form onSubmit={(e) => {e.preventDefault(); login(e,setLoginError,setCurrentView,setIsAdmin);}}>
                     <FormGroup><Input type="text" name="username" placeholder="Username"></Input></FormGroup>
-                    <FormGroup><Input type="text" name="password" placeholder="Password"></Input></FormGroup>
+                    <FormGroup><Input type="password" name="password" placeholder="Password"></Input></FormGroup>
                     <FormGroup><Button type="submit">Login</Button></FormGroup>
                   </Form>
                 </Col>

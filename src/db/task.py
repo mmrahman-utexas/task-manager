@@ -58,6 +58,10 @@ def populate_sample_tables():
         with open(base + path, encoding='utf-8-sig') as f:
             next(f) # Skip first row (headers)
             cur.copy_from(f, table, sep = ',', null = '')
+        # Restarting id sequences
+        if table not in ['users','rosters','tagging']:
+            cur.execute(f'SELECT setval(pg_get_serial_sequence(\'{table}\', \'id\'), COALESCE((SELECT MAX(id) FROM {table}), 1), TRUE)'
+)
 
     conn.commit()
     conn.close()
@@ -950,7 +954,7 @@ def get_all_visible_tasklists(username : str) -> list:
         gids, = [list(row) for row in zip(*gids)]
 
     sql = \
-        'SELECT l.* FROM lists AS l \n' \
+        'SELECT DISTINCT l.* FROM lists AS l \n' \
         'LEFT JOIN rosters AS r ON l.group_id = r.group_id \n' \
         'WHERE l.created_by = %(username)s OR r.username = %(username)s'
     result = exec_get_all(sql, {'username' : username}) 

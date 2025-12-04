@@ -36,7 +36,7 @@ def get_users(session : str = Cookie()):
 
 # --- Users ---
 @router.put("/suspend/{user}")
-def get_users(user : str, session : str = Cookie(), 
+def suspend_user(user : str, session : str = Cookie(), 
               until : datetime.datetime = Query(None), 
               unsuspend : bool = Query(False)):
     try:
@@ -65,7 +65,7 @@ class Role(BaseModel):
 
 # --- Users ---
 @router.put("/promote/{user}")
-def get_users(user : str, payload : Role, session : str = Cookie()):
+def promote_user(user : str, payload : Role, session : str = Cookie()):
     try:
         # Only admins should be allowed to pro/demote
         admin = task.get_user_from_session(session)
@@ -83,7 +83,7 @@ def get_users(user : str, payload : Role, session : str = Cookie()):
 
 # --- Users ---
 @router.put("/ban/{user}")
-def get_users(user : str, session : str = Cookie(), 
+def ban_user(user : str, session : str = Cookie(), 
               unban : bool = Query(False)):
     try:
         # Only admins should be allowed to suspend

@@ -5,6 +5,7 @@ function CreateTaskList({ onNavigateBack }) {
   const [message, setMessage] = useState({ text: '', type: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [taskLists, setTaskLists] = useState([]);
+  const [groups, setGroups] = useState([]); // For easier selection of groups
   const [loading, setLoading] = useState(true);
   const [formData, setFormData] = useState({
     name: '',
@@ -15,6 +16,7 @@ function CreateTaskList({ onNavigateBack }) {
   useEffect(() => {
     loadTaskLists();
   }, []);
+  useEffect(() => {loadGroups();},[]);
 
   async function loadTaskLists() {
     try {
@@ -32,6 +34,21 @@ function CreateTaskList({ onNavigateBack }) {
     } catch (err) {
       setMessage({ text: 'Failed to load task lists: ' + err.message, type: 'error' });
       setLoading(false);
+    }
+  }
+
+  async function loadGroups() {
+    try {
+      const url = "http://localhost:5000/groups";
+      const response = await fetch(url, {credentials : 'include'});
+      const groups_json = await response.json();
+      const groups = [];
+      for (let group of groups_json) {
+        groups.push(group);
+      }
+      setGroups(groups);
+    } catch (error) {
+      console.log(error)
     }
   }
 
@@ -143,17 +160,20 @@ function CreateTaskList({ onNavigateBack }) {
         
         <div className="form-group">
           <label htmlFor="group_id">Group ID (Optional)</label>
-          <input 
-            type="number" 
+          <select 
             id="group_id" 
             name="group_id"
             value={formData.group_id}
             onChange={handleInputChange}
-            placeholder="Enter group ID (leave empty if none)"
-          />
-          <small style={{ color: '#666', display: 'block', marginTop: '5px' }}>
+          >
+            <option key="0" value={null}></option>
+            {groups.map((group) => 
+              (<option key={group.id} value={group.id}>{group.name}</option>)
+            )}
+          </select>
+          {/* <small style={{ color: '#666', display: 'block', marginTop: '5px' }}>
             If this list belongs to a group, enter the group ID
-          </small>
+          </small> */}
         </div>
         
         <div className="form-actions">

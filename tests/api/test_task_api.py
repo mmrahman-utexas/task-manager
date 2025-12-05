@@ -35,13 +35,13 @@ class TestTaskAPI(unittest.TestCase):
         _ = get_rest_call(self, f"{BASE}/users/No Such", expected_code=404)
 
     def test_get_tasklists(self):
-        tasklists = get_rest_call(self, f"{BASE}/tasklists")
+        tasklists = get_rest_call(self, f"{BASE}/tasklists", cookies={"session":self.user_session})
         self.assertTrue(any(l['id'] == self.list_id for l in tasklists))
 
     def test_get_list(self):
-        lst = get_rest_call(self, f"{BASE}/tasklists/{self.list_id}")
+        lst = get_rest_call(self, f"{BASE}/tasklists/{self.list_id}", cookies={"session":self.user_session})
         self.assertEqual(self.list_id, lst['id'])
-        _ = get_rest_call(self, f"{BASE}/tasklists/999999", expected_code=404)
+        _ = get_rest_call(self, f"{BASE}/tasklists/999999", expected_code=404, cookies={"session":self.user_session})
 
     def test_get_tasks(self):
         tasks = get_rest_call(self, f"{BASE}/tasks", cookies={"session":self.user_session})
@@ -51,9 +51,9 @@ class TestTaskAPI(unittest.TestCase):
         self.assertIn('title', the)
 
     def test_get_task(self):
-        t = get_rest_call(self, f"{BASE}/tasks/{self.task_id}")
+        t = get_rest_call(self, f"{BASE}/tasks/{self.task_id}", cookies={"session":self.user_session})
         self.assertEqual(self.task_id, t['id'])
-        _ = get_rest_call(self, f"{BASE}/tasks/999999", expected_code=404)
+        _ = get_rest_call(self, f"{BASE}/tasks/999999", expected_code=404, cookies={"session":self.user_session})
 
     def test_ban_user(self):
         put_rest_call(self,f'{BASE}/users/ban/John Doe', cookies={"session":self.admin_session})

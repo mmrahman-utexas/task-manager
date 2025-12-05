@@ -173,7 +173,8 @@ def login(username : str, password : str) -> bool:
         bool: whether the login is successful
     """
     try:
-        sql = 'SELECT password_hash FROM users WHERE username = %(username)s'
+        sql = 'SELECT password_hash FROM users WHERE username = %(username)s \n' \
+            'AND NOT banned AND (suspend_expire IS NULL OR suspend_expire < CURRENT_TIMESTAMP)'
         pass_hash, = exec_get_one(sql, {'username' : username})
         return ph.verify(pass_hash, password)
     except:
@@ -717,6 +718,26 @@ def add_members(group_id : int, members : list) -> None:
         sql = 'INSERT INTO rosters(username,group_id) VALUES(%(member)s,%(group_id)s)'
         cur.execute(sql,{'member' : member, 'group_id' : group_id})
     
+    conn.commit()
+    conn.close()
+
+
+def remove_members(group_id : int, members : list) -> None:
+    """
+    Removes members from a group
+
+    Args:
+        group_id (int): the group id
+        members (list): list of usernames to remove
+    """
+
+    conn = connect()
+    cur = conn.cursor()
+
+    for member in members:
+        sql = 'DELETE FROM rosters WHERE group_id = %(group_id)s AND username=%(username)s'
+        cur.execute(sql,{"username":member,"group_id":group_id})
+
     conn.commit()
     conn.close()
 

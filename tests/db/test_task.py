@@ -11,21 +11,10 @@ class TestTask(unittest.TestCase):
     def setUp(self):
         """Rebuild tables and populate sample data"""
         rebuild_tables()
-        delete_user('admin') # Removing admin
-        delete_tasklist(1)
         # This lets us use 'John Doe' and 'Jane Doe' as users for any test
         # We can populate with sample data later
         create_user('John Doe','password1', 'johndoe@rit.edu')
         create_user('Jane Doe','password2', 'janedoe@rit.edu')
-
-    
-    def tearDown(self):
-        """Drop tables and types"""
-        drop_sql = \
-        'DROP TABLE IF EXISTS groups,lists,profiles,rosters,stats,tags,'\
-        'tasks,tagging,users,sessions CASCADE;\n'\
-        'DROP TYPE IF EXISTS status,role,priority;'
-        exec_commit(drop_sql)
 
     ###########################################################################
     #endregion
@@ -233,7 +222,11 @@ class TestTask(unittest.TestCase):
         ]
         tid = create_task('John Doe','Task 4',lid,tags = tags)
         result = get_task(tid)
-        self.assertEqual((tid,tags),(result[0],result[10]),"get a task with tags")
+        result_tags = []
+        for tag in result[10]:
+            result_tags.append(tag['id'])
+        
+        self.assertEqual((tid,tags),(result[0],result_tags),"get a task with tags")
 
 
     def test_update_tasks(self):

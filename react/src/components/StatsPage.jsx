@@ -5,19 +5,21 @@ import { Card, CardBody, CardFooter, CardHeader, Col, Container, Row } from "rea
 
 export default function StatsPage() {
     const [stats, setStats] = useState({
-        "member_since" : "",
-        "member_days" : "", 
-        "tasks_completed" : "", 
-        "lists_owned" : "", 
-        "groups_maintained" : "", 
-        "groups_joined" : ""
+        "member_since" : new Date().toISOString().slice(0,10),
+        "member_days" : 0, 
+        "tasks_completed" : 0, 
+        "lists_owned" : 0, 
+        "groups_maintained" : 0, 
+        "groups_joined" : 0
     });
 
     async function getStats() {
         const url = "http://localhost:5000/users/stats";
         const response = await fetch(url, { credentials : 'include' })
         const stats = await response.json();
-        setStats(stats["stats"]);
+        if (stats["stats"].length > 0) {
+            setStats(stats["stats"]);
+        }
     }
 
     useEffect(() => {getStats();},[]);

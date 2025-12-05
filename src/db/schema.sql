@@ -25,7 +25,8 @@ CREATE TYPE priority AS ENUM (
 
 CREATE TYPE role AS ENUM (
   'user',
-  'admin'
+  'admin',
+  'moderator'
 );
 
 CREATE TYPE status AS ENUM (
@@ -38,11 +39,14 @@ CREATE TYPE status AS ENUM (
 CREATE TABLE users (
   username        VARCHAR(40) PRIMARY KEY,
   password_hash   TEXT        NOT NULL,
-  email           VARCHAR(40),
+  email           VARCHAR(40) UNIQUE NOT NULL,
   created_at      DATE        DEFAULT CURRENT_DATE,
   role            role        DEFAULT 'user' NOT NULL,
   suspended       BOOLEAN     DEFAULT FALSE NOT NULL,
-  suspend_expire  TIMESTAMP
+  suspend_expire  TIMESTAMP,
+  banned          BOOLEAN     DEFAULT FALSE NOT NULL,
+  CHECK(username != ''),
+  CHECK(email != '')
 );
 
 -- (Copied from REST instructions)
@@ -57,13 +61,13 @@ CREATE TABLE sessions (
 
 -- This table may be unnecessary but I put it here for the future
 CREATE TABLE profiles (
-  username          VARCHAR(40) REFERENCES users PRIMARY KEY,
+  username          VARCHAR(40) REFERENCES users ON DELETE CASCADE PRIMARY KEY,
   avatar            TEXT        DEFAULT 'avatar.jpg', 
   background_color  CHAR(7)     DEFAULT '#0000FF'
 );
 
 CREATE TABLE stats (
-  username        VARCHAR(40) REFERENCES users PRIMARY KEY,
+  username        VARCHAR(40) REFERENCES users ON DELETE CASCADE PRIMARY KEY,
   tasks_completed INT         DEFAULT 0,
   days_logged_in  INT         DEFAULT 0
 );
@@ -77,7 +81,7 @@ CREATE TABLE lists (
   id          SERIAL      PRIMARY KEY,
   created_by  VARCHAR(40) REFERENCES users ON DELETE SET NULL,
   name        VARCHAR(40) NOT NULL,
-  group_id    INT         REFERENCES groups
+  group_id    INT         REFERENCES groups ON DELETE CASCADE
 );
 
 CREATE TABLE tags (

@@ -24,3 +24,12 @@
   margin-bottom: 0em;
   margin-top: 2em;
 }
+
+#refresh {
+  float: left;
+}
+
+/* .adminActions>* {
+  width: 75%;
+  margin-top:0.15em;
+} */

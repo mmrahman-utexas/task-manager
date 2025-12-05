@@ -1,9 +1,12 @@
+from fastapi import HTTPException
 from pydantic import BaseModel
 import argon2
 import datetime
 from src.db import task
 
 ph = argon2.PasswordHasher() # Default settings
+
+invalid = HTTPException(status_code=401,detail="Invalid credentials")
 
 class User(BaseModel):
     """Base model of a user"""

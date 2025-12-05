@@ -22,7 +22,9 @@ function AddTask({ onNavigateBack }) {
 
   async function loadLists() {
     try {
-      const response = await fetch('http://localhost:5000/tasklists');
+      const response = await fetch('http://localhost:5000/tasklists', {
+        credentials: 'include'
+      });
       if (!response.ok) {
         throw new Error('Failed to fetch lists');
       }
@@ -75,6 +77,7 @@ function AddTask({ onNavigateBack }) {
           'Content-Type': 'application/json',
           'Accept': 'application/json'
         },
+        credentials: 'include',
         body: JSON.stringify(submitData)
       });
 

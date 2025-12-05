@@ -13,17 +13,8 @@ class TestTask(unittest.TestCase):
         rebuild_tables()
         # This lets us use 'John Doe' and 'Jane Doe' as users for any test
         # We can populate with sample data later
-        create_user('John Doe','password1')
-        create_user('Jane Doe','password2')
-
-    
-    def tearDown(self):
-        """Drop tables and types"""
-        drop_sql = \
-        'DROP TABLE IF EXISTS groups,lists,profiles,rosters,stats,tags,'\
-        'tasks,tagging,users,sessions CASCADE;\n'\
-        'DROP TYPE IF EXISTS status,role,priority;'
-        exec_commit(drop_sql)
+        create_user('John Doe','password1', 'johndoe@rit.edu')
+        create_user('Jane Doe','password2', 'janedoe@rit.edu')
 
     ###########################################################################
     #endregion
@@ -35,11 +26,13 @@ class TestTask(unittest.TestCase):
     def test_create_user(self):
         """Create new users"""
         rebuild_tables()
+        delete_user('admin') # Removing admin
+        delete_tasklist(1)
 
-        create_user('John Doe','password1')
+        create_user('John Doe','password1', 'johndoe@rit.edu')
         result = exec_get_all('SELECT username,password_hash,email,role,suspended,'\
                               'suspend_expire FROM users') # omitting created_at from results
-        self.assertEqual([('John Doe','password1',None,'user',False,None)],result,"create a new user")
+        self.assertEqual([('John Doe','password1', 'johndoe@rit.edu','user',False,None)],result,"create a new user")
 
 
         create_user(
@@ -54,7 +47,7 @@ class TestTask(unittest.TestCase):
         result = exec_get_all('SELECT * FROM users WHERE username = \'Jane Doe\'')
         self.assertEqual([('Jane Doe','password2','jad1111@rit.edu',
                            datetime.date(2025,1,1),'admin',True,
-                           datetime.datetime(2026,6,15,12,0,0))],result,
+                           datetime.datetime(2026,6,15,12,0,0),False)],result,
                             "create a new user with additional arguments")
         
 
@@ -63,9 +56,9 @@ class TestTask(unittest.TestCase):
         result = get_all_users()
         self.assertEqual(2,len(result),"get all users")
 
-        create_user('Jack','password3',created_at=datetime.date(2025,1,1))
+        create_user('Jack','password3','jack@rit.edu',created_at=datetime.date(2025,1,1))
         result = get_user('Jack')
-        self.assertEqual(('Jack',None,datetime.date(2025,1,1),'user',False,None),result,
+        self.assertEqual(('Jack','jack@rit.edu',datetime.date(2025,1,1),'user',False,None,False),result,
                          "get a single user")
         
 
@@ -82,7 +75,7 @@ class TestTask(unittest.TestCase):
         result = exec_get_all('SELECT * FROM users WHERE username = \'Jane Doe\'')
         self.assertEqual([('Jane Doe','password2','jad1111@rit.edu',
                            datetime.date(2025,1,1),'admin',True,
-                           datetime.datetime(2026,6,15,12,0,0))],result,
+                           datetime.datetime(2026,6,15,12,0,0),False)],result,
                             "update a user with arguments")
         
         update_user(
@@ -92,8 +85,37 @@ class TestTask(unittest.TestCase):
         result = exec_get_all('SELECT * FROM users WHERE username = \'Jane Doe\'')
         self.assertEqual([('Jane Doe','password2','daj2222@rit.edu',
                            datetime.date(2025,1,1),'admin',True,
-                           datetime.datetime(2026,6,15,12,0,0))],result,
+                           datetime.datetime(2026,6,15,12,0,0),False)],result,
                             "update a user with a subset of arguments")
+        
+
+    def test_suspend_and_ban(self):
+        """(Un)suspend and (un)ban users"""
+        result_suspend,result_time = exec_get_one('SELECT suspended,suspend_expire FROM users WHERE username = \'John Doe\'')
+        self.assertFalse(result_suspend)
+        self.assertIsNone(result_time)
+
+        suspend_user('John Doe')
+        result_suspend,result_time = exec_get_one('SELECT suspended,suspend_expire FROM users WHERE username = \'John Doe\'')
+        self.assertTrue(result_suspend)
+        self.assertIsNotNone(result_time)
+        
+        unsuspend_user('John Doe')
+        result_suspend,result_time = exec_get_one('SELECT suspended,suspend_expire FROM users WHERE username = \'John Doe\'')
+        self.assertFalse(result_suspend)
+        self.assertIsNone(result_time)
+
+
+        result, = exec_get_one('SELECT banned FROM users WHERE username = \'John Doe\'')
+        self.assertFalse(result)
+
+        ban_user('John Doe')
+        result, = exec_get_one('SELECT banned FROM users WHERE username = \'John Doe\'')
+        self.assertTrue(result)
+        
+        unban_user('John Doe')
+        result, = exec_get_one('SELECT banned FROM users WHERE username = \'John Doe\'')
+        self.assertFalse(result)
         
 
     def test_delete_user(self):
@@ -200,7 +222,11 @@ class TestTask(unittest.TestCase):
         ]
         tid = create_task('John Doe','Task 4',lid,tags = tags)
         result = get_task(tid)
-        self.assertEqual((tid,tags),(result[0],result[10]),"get a task with tags")
+        result_tags = []
+        for tag in result[10]:
+            result_tags.append(tag['id'])
+        
+        self.assertEqual((tid,tags),(result[0],result_tags),"get a task with tags")
 
 
     def test_update_tasks(self):
@@ -525,6 +551,33 @@ class TestTask(unittest.TestCase):
         result = get_all_visible_tasks('Jane Doe')
         result = [list(row) for row in zip(*result)][0]
         self.assertEqual([tids[1],tids[2]],result,"can\'t see tasks in another person\'s list")
+
+
+    def test_get_all_visible_groups(self):
+        """Get all groups visible to a user"""
+        gids = [
+            create_group('SWEN-610',members=['John Doe','Jane Doe']),
+            create_group('SWEN-601',members=['Jane Doe']),
+            create_group('SWEN-746')
+        ]
+        lids = [
+            create_tasklist('John Doe','List A'),
+            create_tasklist('Jane Doe','List B', group_id = gids[0]),
+            create_tasklist(None,'List C', group_id = gids[1])
+        ]
+        tids = [
+            create_task('John Doe','Task 1',lids[0]),
+            create_task('Jane Doe','Task 2',lids[1]),
+            create_task('Jane Doe','Task 4',lids[1],status='complete'),
+            create_task('John Doe','Task 5',lids[1],status='complete'),
+            create_task(None,'Task 3',lids[2]),
+        ]
+        
+        result = get_all_visible_groups('Jane Doe')
+        self.assertEqual(
+            [(1,'SWEN-610',2,1,[],['John Doe','Jane Doe']),
+             (2,'SWEN-601',0,1,[],['Jane Doe'])], 
+             result, "group data")
 
     ###########################################################################
     #endregion

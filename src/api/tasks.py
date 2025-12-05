@@ -1,11 +1,11 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Cookie, HTTPException
 from src.db import task
 from pydantic import BaseModel
-from typing import Optional
+from typing import Optional, List
 from datetime import datetime
+from src.api.swen610_api_utils import invalid
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
-
 
 class TaskCreate(BaseModel):
     title: str
@@ -17,12 +17,25 @@ class TaskCreate(BaseModel):
     status: Optional[str] = None
     due_date: Optional[str] = None
 
+class TaskUpdate(BaseModel):
+    title: str
+    description: Optional[str] = None
+    list_id: Optional[int] = None
+    status: Optional[str] = None
+    priority: Optional[str] = None
+    assigned_to: Optional[str] = None
+    due_date: Optional[str] = None
+    tags: Optional[List[int]] = None
+
 
 # --- Tasks ---
 @router.get("")
-def get_tasks():
+def get_tasks(session : str = Cookie()):
     try:
-        rows = task.get_all_tasks()
+        user = task.get_user_from_session(session)
+        if user is None:
+            raise invalid
+        rows = task.get_all_visible_tasks(user)
         # tasks: (id,title,description,list_id,status,assigned_to,created_by,created_at,priority,due_date[,tags])
         def task_to_dict(t):
             # t may include tags as last element if add_tags_to_tasks appended it; handle gracefully
@@ -42,13 +55,18 @@ def get_tasks():
                 base["tags"] = t[10]
             return base
         return [task_to_dict(t) for t in rows]
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 
 @router.get("/{task_id}")
-def get_task_by_id(task_id: int):
+def get_task_by_id(task_id: int, session: str = Cookie()):
     try:
+        user = task.get_user_from_session(session)
+        if user is None:
+            raise invalid
         t = task.get_task(task_id)
         if t is None:
             raise HTTPException(status_code=404, detail="Task not found")
@@ -74,8 +92,13 @@ def get_task_by_id(task_id: int):
 
 
 @router.post("")
-def create_task_endpoint(task_data: TaskCreate):
+def create_task_endpoint(task_data: TaskCreate, session: str = Cookie()):
     try:
+        # Verify user has permission to create
+        user = task.get_user_from_session(session)
+        if user is None:
+            raise invalid
+        
         # Parse due_date if provided
         due_date = None
         if task_data.due_date:
@@ -97,6 +120,42 @@ def create_task_endpoint(task_data: TaskCreate):
             due_date=due_date
         )
         return {"id": task_id, "status": "created"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.put("/{task_id}")
+def update_task_endpoint(task_id: int, task_data: TaskUpdate, session: str = Cookie()):
+    try:
+        # Verify user has permission to edit
+        user = task.get_user_from_session(session)
+        if user is None:
+            raise invalid
+        
+        # Parse due_date if provided
+        due_date = None
+        if task_data.due_date:
+            try:
+                due_date = datetime.fromisoformat(task_data.due_date.replace('Z', '+00:00'))
+            except:
+                raise HTTPException(status_code=400, detail="Invalid due_date format")
+        
+        # Update the task
+        task.update_task(
+            task_id=task_id,
+            title=task_data.title,
+            description=task_data.description,
+            list_id=task_data.list_id,
+            priority=task_data.priority,
+            status=task_data.status,
+            assigned_to=task_data.assigned_to,
+            due_date=due_date,
+            tags=task_data.tags
+        )
+        
+        return {"id": task_id, "status": "updated"}
     except HTTPException:
         raise
     except Exception as e:

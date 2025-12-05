@@ -4,7 +4,8 @@ import os
 import datetime
 import secrets
 
-SESSION_DURATION = 1800 # 30 minutes (in seconds)
+SESSION_DURATION = 86400 # 24 hours (in seconds)
+DEFAULT_SUSPEND_DURATION = datetime.timedelta(weeks=1)
 
 ###########################################################################
 #region tables
@@ -32,8 +33,39 @@ def rebuild_tables():
     conn.close()
     
     # Seed with a default user and list for testing
-    create_user('admin', ph.hash('admin123'), email='admin@example.com', role='admin')
-    create_tasklist(created_by='admin', name='Default List', id=1)
+    # create_user('admin', ph.hash('admin123'), email='admin@example.com', role='admin')
+    # create_tasklist(created_by='admin', name='Default List')
+    # create_group('SWEN-610')
+
+
+def populate_sample_tables():
+    conn = connect()
+    cur = conn.cursor()
+
+    base = "src/db/data/"
+
+    tables = {
+        'users' : "users.csv",
+        'groups' : "groups.csv",
+        'lists' : "lists.csv",
+        'tasks' : "tasks.csv",
+        'rosters' : "rosters.csv",
+        'tags' : "tags.csv",
+        'tagging' : "tagging.csv"
+    }
+    # The sample data tables were generated with assistance from chatGPT
+    for table, path in tables.items():
+        with open(base + path, encoding='utf-8-sig') as f:
+            next(f) # Skip first row (headers)
+            cur.copy_from(f, table, sep = ',', null = '')
+        # Restarting id sequences
+        if table not in ['users','rosters','tagging']:
+            cur.execute(f'SELECT setval(pg_get_serial_sequence(\'{table}\', \'id\'), COALESCE((SELECT MAX(id) FROM {table}), 1), TRUE)'
+)
+
+    conn.commit()
+    conn.close()
+
 
 ###########################################################################
 #endregion
@@ -43,7 +75,7 @@ def rebuild_tables():
 #region users
 ###########################################################################
 def create_user(username : str, password_hash : str, 
-                email : str = None, 
+                email : str, 
                 created_at : datetime.datetime = None, 
                 role : str = None, 
                 suspended : bool = False, 
@@ -88,7 +120,9 @@ def get_all_users() -> list:
     Returns:
         list: [(username,email,created_at,role,suspended,suspend_expire),...]
     """
-    sql = 'SELECT username,email,created_at,role,suspended,suspend_expire FROM users'
+    sql = 'SELECT username,email,created_at,role,suspended,'\
+          'suspend_expire,banned FROM users\n'\
+          'ORDER BY username ASC'
     result = exec_get_all(sql)
     return result
 
@@ -101,12 +135,30 @@ def get_user(username : str) -> tuple:
         username(str): the username
     
     Returns:
-        tuple: (username,email,created_at,role,suspended,suspend_expire)
+        tuple: (username,email,created_at,role,suspended,suspend_expire,banned)
     """
-    sql = 'SELECT username,email,created_at,role,suspended,suspend_expire FROM users \n'\
+    sql = 'SELECT username,email,created_at,role,suspended,suspend_expire,banned FROM users \n'\
           'WHERE username = %(username)s'
     result = exec_get_one(sql,{'username' : username})
     return result
+
+
+def is_admin(username : str) -> bool:
+    """
+    Returns whether the current user is an admin
+
+    Args:
+        username (str): the username
+
+    Returns:
+        bool: whether the current user is an admin
+    """
+    sql = \
+        'SELECT COUNT(*) FROM users '\
+        'WHERE username = %(username)s '\
+        'AND role = \'admin\''
+    count, = exec_get_one(sql,{'username' : username})
+    return count > 0
 
 
 def login(username : str, password : str) -> bool:
@@ -121,7 +173,8 @@ def login(username : str, password : str) -> bool:
         bool: whether the login is successful
     """
     try:
-        sql = 'SELECT password_hash FROM users WHERE username = %(username)s'
+        sql = 'SELECT password_hash FROM users WHERE username = %(username)s \n' \
+            'AND NOT banned AND (suspend_expire IS NULL OR suspend_expire < CURRENT_TIMESTAMP)'
         pass_hash, = exec_get_one(sql, {'username' : username})
         return ph.verify(pass_hash, password)
     except:
@@ -151,6 +204,60 @@ def update_user(username : str,
     sql = make_update_sql(dct,'users','username')
 
     exec_commit(sql,dct)
+
+
+def suspend_user(username : str, until : datetime.datetime = datetime.datetime.now() + DEFAULT_SUSPEND_DURATION) -> None:
+    """
+    Suspends the user until `until`
+
+    Args:
+        username (str): the user to suspend
+    """
+    sql = 'UPDATE users SET \n'\
+        'suspended = TRUE, \n'\
+        'suspend_expire = %(until)s \n'\
+        'WHERE username = %(username)s'
+    exec_commit(sql, {"username":username,"until":until})
+
+
+def unsuspend_user(username : str) -> None:
+    """
+    Unsuspends the user
+
+    Args:
+        username (str): the user to unsuspend
+    """
+    sql = 'UPDATE users SET \n'\
+        'suspended = FALSE, \n'\
+        'suspend_expire = NULL \n'\
+        'WHERE username = %(username)s'
+    exec_commit(sql, {"username":username})
+
+
+def ban_user(username : str) -> None:
+    """
+    Bans the user
+
+    Args:
+        username (str): the user to ban
+    """
+    sql = 'UPDATE users SET \n'\
+        'banned = TRUE \n'\
+        'WHERE username = %(username)s'
+    exec_commit(sql, {"username":username})
+
+
+def unban_user(username : str) -> None:
+    """
+    Unbans the user
+
+    Args:
+        username (str): the user to unban
+    """
+    sql = 'UPDATE users SET \n'\
+        'banned = FALSE \n'\
+        'WHERE username = %(username)s'
+    exec_commit(sql, {"username":username})
 
 
 def delete_user(username : str) -> None:
@@ -615,6 +722,59 @@ def add_members(group_id : int, members : list) -> None:
     conn.close()
 
 
+def remove_members(group_id : int, members : list) -> None:
+    """
+    Removes members from a group
+
+    Args:
+        group_id (int): the group id
+        members (list): list of usernames to remove
+    """
+
+    conn = connect()
+    cur = conn.cursor()
+
+    for member in members:
+        sql = 'DELETE FROM rosters WHERE group_id = %(group_id)s AND username=%(username)s'
+        cur.execute(sql,{"username":member,"group_id":group_id})
+
+    conn.commit()
+    conn.close()
+
+
+def add_manager(group_id : int, user : str) -> None:
+    """
+    Adds or updates the user to manager status
+
+    Args:
+        group_id (int): the group id
+        user (str): the username
+    """
+    sql = 'INSERT INTO rosters(username, group_id, is_manager) \n'\
+        'VALUES(%(user)s,%(group_id)s,TRUE) \n' \
+        'ON CONFLICT(username, group_id) DO UPDATE SET is_manager = TRUE'
+    exec_commit(sql, {"group_id" : group_id, "user" : user})
+
+
+def is_manager(user : str, group_id : int) -> bool:
+    """
+    Returns true if the user is a manager of the group
+
+    Args:
+        user (str): the username
+        group_id (int): the group id
+
+    Returns:
+        bool: whether the user is a manager of the group
+    """
+    sql = 'SELECT COUNT(*) FROM rosters WHERE \n'\
+        'username = %(username)s AND ' \
+        'group_id = %(group_id)s AND ' \
+        'is_manager'
+    count, = exec_get_one(sql, {"username" : user, "group_id" : group_id})
+    return count > 0
+
+
 def get_all_groups() -> list:
     """
     Get all user groups
@@ -676,7 +836,7 @@ def delete_group(group_id : int) -> None:
 ###########################################################################
 
 ###########################################################################
-#region functions
+#region sessions
 ###########################################################################
 def create_session(username : str, timestamp : datetime.datetime = datetime.datetime.now()) -> str:
     """
@@ -701,7 +861,7 @@ def create_session(username : str, timestamp : datetime.datetime = datetime.date
 
 def verify_session(session : str, timestamp : datetime.datetime = datetime.datetime.now()) -> bool:
     """
-    Returns whether the session key is still valid
+    Returns whether the session key is still valid (and the user is not banned)
 
     Args:
         session (str): the session key
@@ -711,11 +871,18 @@ def verify_session(session : str, timestamp : datetime.datetime = datetime.datet
         bool: whether the session key is still valid
     """
     sql = \
-        'SELECT COUNT(*) FROM sessions \n' \
+        'SELECT username FROM sessions \n' \
         'WHERE session_id = %(session)s \n' \
-        'AND expires_at < %(timestamp)s \n' \
-        'AND (revoked_at IS NULL OR revoked_at < %(timestamp)s)'
-    count, = exec_get_one(sql, {"session" : session, "timestamp" : timestamp})
+        'AND expires_at > %(timestamp)s \n' \
+        'AND (revoked_at IS NULL OR revoked_at > %(timestamp)s)'
+    username = exec_get_one(sql, {"session" : session, "timestamp" : timestamp})
+    if (username is None):
+        return False
+    else:
+        username = username[0]
+    
+    check_banned_sql ='SELECT COUNT(*) FROM users WHERE username = %(username)s AND NOT banned'
+    count, = exec_get_one(check_banned_sql, {"username" : username})
     return count > 0
 
 
@@ -768,11 +935,12 @@ def get_all_visible_tasks(username : str) -> list:
 
     Returns:
         list: [(id,title,description,list_id,status,assigned_to,
-                created_by,created_at,priority,due_date),...]
+                created_by,created_at,priority,due_date,[tag1,tag2,...]),...]
     """
     gids = exec_get_all('SELECT group_id FROM rosters WHERE username = %(username)s',
                         {'username' : username})
-    gids, = [list(row) for row in zip(*gids)]
+    if (gids != []):
+        gids, = [list(row) for row in zip(*gids)]
 
     sql = \
     'SELECT t.* FROM tasks AS t \n'\
@@ -787,7 +955,169 @@ def get_all_visible_tasks(username : str) -> list:
         'OR t.created_by = %(username)s \n'\
     'ORDER BY t.id'
     result = exec_get_all(sql, {'username' : username})
+    add_tags_to_tasks(result)  # <- ADD THIS LINE
     return result
+
+
+def get_all_visible_tasklists(username : str) -> list:
+    """
+    Gets all tasklists visible to a user (i.e. created by or a shared list)
+
+    Args:
+        username (str): the username
+
+    Returns:
+        list: [(id,created_by,name,group_id),...]
+    """
+    gids = exec_get_all('SELECT group_id FROM rosters WHERE username = %(username)s',
+                        {'username' : username})
+    if (gids != []):
+        gids, = [list(row) for row in zip(*gids)]
+
+    sql = \
+        'SELECT DISTINCT l.* FROM lists AS l \n' \
+        'LEFT JOIN rosters AS r ON l.group_id = r.group_id \n' \
+        'WHERE l.created_by = %(username)s OR r.username = %(username)s'
+    result = exec_get_all(sql, {'username' : username}) 
+    return result
+
+
+def get_all_visible_groups(username : str) -> list:
+    """
+    Gets all groups the user is a part of (or all if the user is an admin)
+
+    Args:
+        username (str): the username
+
+    Returns:
+        list: [(group_id,group_name,# of completed tasks,# of incomplete tasks,[manager1,manager2,...],[member1,member2,...]),...]
+    """
+    groupid_sql = ''
+    # Allow admins to view all groups while restricting non-admins
+    if not is_admin(username):
+        groupid_sql = 'SELECT group_id FROM rosters WHERE username = %(username)s'
+    else:
+        groupid_sql = 'SELECT id FROM groups'
+    gids = exec_get_all(groupid_sql,{'username' : username})
+    if (gids != []):
+        gids, = [tuple(row) for row in zip(*gids)]
+    else: 
+        return []
+
+    group_sql = 'SELECT id, name FROM groups WHERE id IN %(gids)s ORDER BY id'
+    group_names = exec_get_all(group_sql,{"gids":gids})
+        
+    # First get the count of all the complete and incomplete tasks by list
+    # Then take those counts grouped by list id and join them with the groups table
+    # Then sum up all the values by group
+    # Finally order them by group
+    # The final step of LEFT joining with the groups table is to ensure that all groups 
+    # have a row in the final table. This is to make "joining" these results in Python a *lot*
+    # easier and quicker
+    task_sql = \
+        'WITH counts AS ( \n'\
+        '\tSELECT l.group_id, COALESCE(complete.count,0) AS complete, '\
+            'COALESCE(incomplete.count,0) AS incomplete FROM lists AS l \n'\
+        '\t\tLEFT JOIN ( \n' \
+        '\t\t\tSELECT COUNT(*),list_id FROM tasks WHERE status = \'complete\' GROUP BY list_id \n' \
+        '\t\t) AS complete ON complete.list_id = l.id \n' \
+        '\t\tLEFT JOIN ( \n' \
+        '\t\t\tSELECT COUNT(*),list_id FROM tasks WHERE status != \'complete\' GROUP BY list_id \n' \
+        '\t\t) AS incomplete ON incomplete.list_id = l.id \n' \
+        ') \n' \
+        'SELECT id, COALESCE(SUM(c.complete),0) AS complete, ' \
+            'COALESCE(SUM(c.incomplete),0) AS incomplete FROM groups \n' \
+        'LEFT JOIN counts AS c ON c.group_id = id \n' \
+        'WHERE id IN %(gids)s \n'\
+        'GROUP BY id ORDER BY id' 
+    task_stats = exec_get_all(task_sql, {"gids":gids})
+
+    roster_sql = 'WITH members AS (\n'\
+        '\tSELECT group_id, username, is_manager FROM rosters \n'\
+        ') \n'\
+        'SELECT id, m.username, m.is_manager FROM groups \n'\
+        'LEFT JOIN members AS m ON m.group_id = id \n'\
+        'WHERE id IN %(gids)s \n'\
+        'ORDER BY id'
+    all_members = exec_get_all(roster_sql,{"gids":gids})
+
+    managers = []
+    users = []
+    last_index = 0 # for optimization purposes (queries are sorted by id)
+    for i in gids:
+        managers_row = (i,[])
+        users_row = (i,[])
+        for j in range(last_index,len(all_members)):
+            if (all_members[j][1] is None): continue # Skip any filled in values from the LEFT JOIN
+            if (all_members[j][0] == i):
+                if (all_members[j][2]):
+                    managers_row[1].append(all_members[j][1])
+                else:
+                    users_row[1].append(all_members[j][1])
+            else:
+                last_index = j
+                break # If the member we're looking at isn't in the current group, then
+                      # we go to the next group, keeping track of where we were
+                      # (so as to not loop over the previous rows)
+        managers.append(managers_row)
+        users.append(users_row)
+
+    # Casting Decimal('1'), etc. into ints in task_stats
+    for i in range(len(task_stats)):
+        temp = list(task_stats[i])
+        temp[1] = int(temp[1])
+        temp[2] = int(temp[2])
+        task_stats[i] = tuple(temp)
+
+    # The following util function was written using ChatGPT (see function body)
+    result = my_join(group_names, task_stats, managers, users)
+
+    return result
+
+
+def get_stats(user : str) -> dict:
+    """
+    Gets the stats for the user
+
+    Args:
+        user (str): the username
+
+    Returns:
+        dict: {member_since, member_days, tasks_completed, lists_owned, 
+               groups_maintained, groups_joined}
+    """
+    member_since : datetime.date = None
+    member_days : int = 0
+    tasks_completed : int = 0
+    lists_owned : int = 0
+    groups_maintained : int = 0
+    groups_joined : int = 0
+
+    member_since, = exec_get_one('SELECT created_at FROM users WHERE username = %(user)s', {"user":user})
+    member_days = (datetime.date.today() - member_since).days
+    
+    tasks = get_all_visible_tasks(user)
+    for task in tasks:
+        if task[4] == 'complete':
+            tasks_completed += 1
+    
+    lists_owned, = exec_get_one('SELECT COUNT(*) FROM lists WHERE created_by = %(user)s', {"user" : user})
+
+    groups = get_all_visible_groups(user)
+    for group in groups:
+        if user in group[4]:
+            groups_maintained += 1
+        groups_joined += 1
+
+
+    return {
+        "member_since" : member_since,
+        "member_days" : member_days, 
+        "tasks_completed" : tasks_completed, 
+        "lists_owned" : lists_owned, 
+        "groups_maintained" : groups_maintained, 
+        "groups_joined" : groups_joined
+    }
 
 ###########################################################################
 #endregion
@@ -798,40 +1128,88 @@ def get_all_visible_tasks(username : str) -> list:
 ###########################################################################
 def add_tags_to_tasks(lst : list) -> None:
     """
-    Adds the list of tag ids to each task tuple in the list
-
+    Adds tag information to each task in the list
+    Modifies the list in place by converting tuples to lists and appending tag data
+    
     Args:
-        lst (list): a list of task tuples
+        lst (list): list of task tuples
     """
-    for task in lst:
-        task = add_tags_to_task(task)
+    for i in range(len(lst)):
+        lst[i] = add_tags_to_task(lst[i])
 
 
 def add_tags_to_task(tup : tuple) -> tuple:
     """
-    Adds the list of tag ids to the tuple.
-
-    Propogates None inputs.
-
+    Adds tag information to a task tuple
+    
     Args:
-        tup (tuple): the task tuple
+        tup (tuple): task tuple (id,title,description,list_id,status,assigned_to,
+                                  created_by,created_at,priority,due_date)
+    
+    Returns:
+        tuple: task tuple with tags appended as a list of dicts
+    """
+    if tup is None:
+        return None
+    
+    task_id = tup[0]
+    tags = get_tags_on_task(task_id)
+    
+    # Convert tags to list of dicts
+    tags_list = [
+        {
+            "id": tag[0],
+            "name": tag[1],
+            "color": tag[2]
+        }
+        for tag in tags
+    ]
+    
+    # Convert tuple to list, append tags, convert back to tuple
+    task_list = list(tup)
+    task_list.append(tags_list)
+    return tuple(task_list)
+
+
+def my_join(*args) -> list:
+    """
+    Joins the passed arguments together using the first entry in each.
+
+    <strong>Written using ChatGPT</strong>
+
+    Arguments must be a list of iterables.
+
+    e.g. my_join([(1,'abc'),(2,'123')],[(1,'hello'),(2,'world')])
+    returns [(1,'abc','hello'),(2,'123','world')]
 
     Returns:
-        tuple: (id,...,[tag1,tag2,...])
+        list: the joined list
     """
-    if tup is None: return None
-    # Get tags
-    tags = get_tags_on_task(tup[0])
+    # The following was the prompt used for chatGPT. Normally I would prefer to write this
+    # myself, however this was very complicated and I was running out of time. However I will
+    # still try to learn how this works (I'm curious about it anyway)
+    # 
+    # Using Python, I have a list of data pulled from a data table that is currently segmented 
+    # like the following: [[(col1, col2),(col1,col2)], [(col1,col3,col4),(col1,col3,col4)], 
+    # [(col1,col5,col6),(col1,col5,col6)]] Where each tuple represents a different row in the 
+    # data table I want to find a way to join (on col1) and format the data such that it is 
+    # formatted in the following way: [(col1,col2,col3,col4,col5,col6),
+    # (col1,col2,col3,col4,col5,col6)]
+    result = []
 
-    # Pull out tag ids (if they are there)
-    tags = [list(row) for row in zip(*tags)][0] if len(tags) > 0 else []
+    # Transpose the list of lists so rows align across groups
+    for row_group in zip(*args):
+        # row_group contains e.g. ((col1, col2), (col1, col3, col4), (col1, col5, col6))
 
-    # Append tags
-    tup = list(tup)
-    tup.append(tags)
-    tup = tuple(tup)
+        col1 = row_group[0][0]  # the shared key
+        merged = [col1]  # start with col1
+        
+        for row in row_group:
+            merged.extend(row[1:])   # append all columns except col1 (avoids repetition)
+        
+        result.append(tuple(merged))
 
-    return tup
+    return result
 
 ###########################################################################
 #endregion

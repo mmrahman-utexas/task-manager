@@ -1084,7 +1084,7 @@ def get_stats(user : str) -> dict:
 
     Returns:
         dict: {member_since, member_days, tasks_completed, lists_owned, 
-               groups_maintained, groups_joined}
+               groups_maintained, groups_joined, incomplete_tasks, overdue_tasks}
     """
     member_since : datetime.date = None
     member_days : int = 0
@@ -1092,14 +1092,21 @@ def get_stats(user : str) -> dict:
     lists_owned : int = 0
     groups_maintained : int = 0
     groups_joined : int = 0
+    incomplete_tasks : int = 0
+    overdue_tasks : int = 0
 
     member_since, = exec_get_one('SELECT created_at FROM users WHERE username = %(user)s', {"user":user})
     member_days = (datetime.date.today() - member_since).days
     
+    now = datetime.datetime.now();
     tasks = get_all_visible_tasks(user)
     for task in tasks:
         if task[4] == 'complete':
             tasks_completed += 1
+        else:
+            incomplete_tasks += 1
+            if (task[9] < now):
+                overdue_tasks += 1
     
     lists_owned, = exec_get_one('SELECT COUNT(*) FROM lists WHERE created_by = %(user)s', {"user" : user})
 
@@ -1109,6 +1116,8 @@ def get_stats(user : str) -> dict:
             groups_maintained += 1
         groups_joined += 1
 
+    
+
 
     return {
         "member_since" : member_since,
@@ -1116,7 +1125,9 @@ def get_stats(user : str) -> dict:
         "tasks_completed" : tasks_completed, 
         "lists_owned" : lists_owned, 
         "groups_maintained" : groups_maintained, 
-        "groups_joined" : groups_joined
+        "groups_joined" : groups_joined,
+        "incomplete_tasks" : incomplete_tasks,
+        "overdue_tasks" : overdue_tasks
     }
 
 ###########################################################################

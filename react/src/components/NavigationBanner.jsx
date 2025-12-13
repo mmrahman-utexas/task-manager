@@ -8,7 +8,7 @@ export default function NavigationBanner({ isAdmin, viewSetter, onLogoff }) {
     return (
         <>
             <Navbar id="navigation" color="light" fixed="top">
-                <NavbarBrand href="http://localhost:5173/">Task Master</NavbarBrand>
+                <Button onClick={() => viewSetter("dashboard")} color=""><NavbarBrand>Task Master</NavbarBrand></Button>
                 { isAdmin &&
                 <Nav>
                 <Button onClick={() => viewSetter("admin")} color="">

@@ -1,25 +1,40 @@
 {
-  "hash": "c35f23b2",
-  "configHash": "bbf06502",
-  "lockfileHash": "daa345d2",
-  "browserHash": "c6d8b9c4",
+  "hash": "38e3462d",
+  "configHash": "95bb48ed",
+  "lockfileHash": "aaba5f88",
+  "browserHash": "acd602e4",
   "optimized": {
     "react": {
       "src": "../../node_modules/react/index.js",
       "file": "react.js",
-      "fileHash": "e8d6987b",
+      "fileHash": "eff997aa",
       "needsInterop": true
     },
     "react-dom/client": {
       "src": "../../node_modules/react-dom/client.js",
       "file": "react-dom_client.js",
-      "fileHash": "4f91a174",
+      "fileHash": "80492360",
       "needsInterop": true
+    },
+    "reactstrap": {
+      "src": "../../node_modules/reactstrap/esm/index.js",
+      "file": "reactstrap.js",
+      "fileHash": "e86c6567",
+      "needsInterop": false
+    },
+    "react-icons/io": {
+      "src": "../../node_modules/react-icons/io/index.mjs",
+      "file": "react-icons_io.js",
+      "fileHash": "a6243861",
+      "needsInterop": false
     }
   },
   "chunks": {
-    "chunk-TDVGPZLM": {
-      "file": "chunk-TDVGPZLM.js"
+    "chunk-BAALN47X": {
+      "file": "chunk-BAALN47X.js"
+    },
+    "chunk-NH6CQMGD": {
+      "file": "chunk-NH6CQMGD.js"
     }
   }
 }

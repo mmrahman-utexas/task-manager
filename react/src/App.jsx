@@ -11,6 +11,7 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import { Alert, Button, Col, Container, Form, FormGroup, Input, Label, Modal, ModalBody, ModalFooter, ModalHeader, Row } from 'reactstrap';
 import GroupsPage from './components/GroupsPage';
 import StatsPage from './components/StatsPage';
+import Dashboard from './components/Dashboard';
 
 
 
@@ -30,7 +31,7 @@ async function login(event, setter, viewSetter, adminSetter) {
       // Clear the fields if successful
       event.target.reset();
       setter("Login successful!");
-      viewSetter("tasks");
+      viewSetter("dashboard");
       
       // Checking for admin status
       let admin_url = "http://localhost:5000/users/admin"
@@ -45,78 +46,6 @@ async function login(event, setter, viewSetter, adminSetter) {
       setter("Invalid username or password.");
       throw new Error("Invalid username or password.");
     }
-  } catch (error) {
-    console.error(error.message);
-    setter(error.message);
-  }
-}
-
-async function createAccount(event, setter, loginSetter, viewSetter, adminSetter, creatingSetter) {
-  // Request url
-  const url = "http://localhost:5000/users";
-  // User input field values
-  let username = event.target.elements.username.value;
-  let email    = event.target.elements.email.value;
-  let password = event.target.elements.password.value;
-
-  const forbidden_names = ["","login","admin"];
-  if (forbidden_names.includes(username)) {
-    setter("Please enter a valid username.")
-    throw new Error("Please enter a valid username.");
-  }
-  if (email == "") {
-    setter("Email is required.");
-    throw new Error("Email is required.");
-  }
-  if (!email.includes("@") || !email.includes(".")) {
-    setter("Please enter a valid email.");
-    throw new Error("Please enter a valid email.");
-  }
-  if (password == "") {
-    setter("Please enter a valid password.");
-    throw new Error("Please enter a valid password.");
-  }
-
-
-  // Constructing the request body
-  const body = `{
-    \"username\" : \"${username}\",
-    \"email\"    : \"${email}\",
-    \"password\" : \"${password}\"
-  }`
-  try {
-    // The POST request
-    let response = await fetch(url, {
-      method: "POST", 
-      headers: { 
-        "Content-Type": "application/json"
-      },
-      body: body
-    });
-    if (!response.ok) {
-      throw new Error(`Response status: ${response.status}, ${response.statusText}`);
-    }
-    // Clear the fields if successful
-    setter("Account creation successful!");
-    await login(event,loginSetter, viewSetter, adminSetter);
-    event.target.reset();
-    creatingSetter(false);
-
-    // Creates a new task list on account creation (if needed later)
-    // try {
-    //   const url = "http://localhost:5000/tasklists"
-    //   const list_response = await fetch(url, {
-    //     credentials : 'include',
-    //     headers : {"Content-Type":"application/json"},
-    //     body : JSON.stringify({
-    //       "name" : "Default List",
-    //       "created_by" : username
-    //     }),
-    //     method : "POST"
-    //   })
-    // } catch(error) {
-    //   console.error(error.message);
-    // }
   } catch (error) {
     console.error(error.message);
     setter(error.message);
@@ -150,6 +79,84 @@ function App() {
   var [isAdmin, setIsAdmin] = useState(false);
   var [selectedTaskId, setSelectedTaskId] = useState(null);
   var [creatingAccount, setCreatingAccount] = useState(false);
+  var [user, setUser] = useState(null);
+
+  async function createAccount(event) {
+    // Request url
+    const url = "http://localhost:5000/users";
+    // User input field values
+    let username = event.target.elements.username.value;
+    let email    = event.target.elements.email.value;
+    let password = event.target.elements.password.value;
+
+    const forbidden_names = ["","login","admin","stats"];
+    if (forbidden_names.includes(username)) {
+      setAccountError("Please enter a valid username.")
+      throw new Error("Please enter a valid username.");
+    }
+    if (email == "") {
+      setAccountError("Email is required.");
+      throw new Error("Email is required.");
+    }
+    if (!email.includes("@") || !email.includes(".")) {
+      setAccountError("Please enter a valid email.");
+      throw new Error("Please enter a valid email.");
+    }
+    if (password == "") {
+      setAccountError("Please enter a valid password.");
+      throw new Error("Please enter a valid password.");
+    }
+
+
+    // Constructing the request body
+    const body = `{
+      \"username\" : \"${username}\",
+      \"email\"    : \"${email}\",
+      \"password\" : \"${password}\"
+    }`
+    try {
+      // The POST request
+      let response = await fetch(url, {
+        method: "POST", 
+        headers: { 
+          "Content-Type": "application/json"
+        },
+        body: body
+      });
+      if (!response.ok) {
+        throw new Error(`Response status: ${response.status}, ${response.statusText}`);
+      }
+      // Clear the fields if successful
+      setAccountError("Account creation successful!");
+      await login(event,setLoginError, setCurrentView, setIsAdmin);
+      setUser(username);
+      event.target.reset();
+      setCreatingAccount(false);
+
+      // Creates a new task list on account creation
+      try {
+        const url = "http://localhost:5000/tasklists"
+        const list_response = await fetch(url, {
+          credentials : 'include',
+          headers : {"Content-Type":"application/json"},
+          body : JSON.stringify({
+            "name" : "Default List",
+            "created_by" : username
+          }),
+          method : "POST"
+        });
+        // If tasklist creation is unsuccessful, throw an error but continue with account creation
+        if (!list_response.ok) {
+          throw new Error(`Response status: ${response.status}, ${response.statusText}`);
+        }
+      } catch(error) {
+        console.error(error.message);
+      }
+    } catch (error) {
+      console.error(error.message);
+      setAccountError(error.message);
+    }
+  }
 
   let checkAdmin = async () => {
     try {
@@ -241,7 +248,6 @@ function App() {
         );
 
       case "account":
-      default:
         return (
           <>
             <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError)}/>
@@ -252,7 +258,7 @@ function App() {
                 <Alert id="account error" isOpen={accountError != ""} color={accountError.includes("success") ? "success" : "warning"}>{accountError}</Alert>
                 <Form id="createaccount" onSubmit={(e) => {
                   e.preventDefault(); 
-                  console.log(createAccount(e, setAccountError, setLoginError, setCurrentView, setIsAdmin, setCreatingAccount));
+                  console.log(createAccount(e));
                   }}>
                     <FormGroup><Input type="text" name="username" placeholder="Username"></Input></FormGroup>
                     <FormGroup><Input type="text" name="email" placeholder="Email"></Input></FormGroup>
@@ -279,6 +285,12 @@ function App() {
             </Container>
           </>
         );
+      case "dashboard":
+      default:
+        return (<>
+            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError)}/>
+            <Dashboard/>
+        </>);
     }
   }
 

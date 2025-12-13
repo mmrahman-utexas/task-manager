@@ -160,3 +160,35 @@ def update_task_endpoint(task_id: int, task_data: TaskUpdate, session: str = Coo
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+    
+
+@router.get("/bylist/{tasklist_id}")
+def get_task_by_list(tasklist_id : int, session : str = Cookie()):
+    try:
+        user = task.get_user_from_session(session)
+        if user is None:
+            raise invalid
+        
+        tasks = task.get_tasks_in_list(tasklist_id)
+
+        return [
+            {   
+                "id" : row[0],
+                "title" : row[1],
+                "description" : row[2],
+                "list_id" : row[3],
+                "status" : row[4],
+                "assigned_to" : row[5],
+                "created_by" : row[6],
+                "created_at" : row[7],
+                "priority" : row[8],
+                "due_date" : row[9]
+            }
+            for row in tasks
+        ]
+
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))

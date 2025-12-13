@@ -22,12 +22,25 @@ def get_lists(session: str = Cookie()):
             raise invalid
         rows = task.get_all_visible_tasklists(user)
         # lists: (id,created_by,name,group_id)
+        # Get the group name for ease of display
+        for i in range(len(rows)):
+            row = rows[i]
+            gid = row[3]
+            if gid is not None:
+                row = list(row)
+                row.append(task.get_group(gid)[1])
+                rows[i] = tuple(row)
+            else:
+                row = list(row)
+                row.append(None)
+                rows[i] = tuple(row)
         return [
             {
                 "id": r[0],
                 "created_by": r[1],
                 "name": r[2],
-                "group_id": r[3]
+                "group_id": r[3],
+                "group_name" : r[4]
             }
             for r in rows
         ]

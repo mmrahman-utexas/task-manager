@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
-import { Badge, Card, CardBody, CardFooter, CardHeader, Col, Container, Row, Table } from "reactstrap";
+import { Badge, Button, Card, CardBody, CardFooter, CardHeader, Col, Container, Row, Table } from "reactstrap";
 
 
-export default function Dashboard() {
-    const [lists, setLists] = useState([{"id":-1,"created_by":null,"name":"Overdue","group_id":null,"group_name":null}]); // use -1 for overdue tasks
+export default function Dashboard({ taskSetter, viewSetter }) {
+    const [lists, setLists] = useState([
+        {"id":-2,"created_by":null,"name":"Overdue","group_id":null,"group_name":null},
+        {"id":-1,"created_by":null,"name":"To Do","group_id":null,"group_name":null}]); 
+        // use -2 for overdue tasks and -1 for todo tasks
     const [tasks, setTasks] = useState({});
     const [stats, setStats] = useState({
         "member_since" : new Date().toISOString().slice(0,10),
@@ -15,6 +18,7 @@ export default function Dashboard() {
         "incomplete_tasks" : 0,
         "overdue_tasks" : 0
     });
+    const [seeMore, setSeeMore] = useState(false);
 
     async function getData() {
         const base = "http://localhost:5000/";
@@ -32,7 +36,7 @@ export default function Dashboard() {
             setLists([]);
         }
 
-        var newTasks = {"-1":[]};
+        var newTasks = {"-2":[],"-1":[]};
         const now = new Date().toISOString();
         for (let list of dat) {
             let id = list["id"];
@@ -43,9 +47,11 @@ export default function Dashboard() {
             }
             let taskDat = await response.json();
             newTasks[id] = taskDat;
-            // pull out overdue tasks
+            // pull out todo and overdue tasks
             for (let task of taskDat) {
-                if (task.due_date < now) {
+                if (task.status != "complete" && task.due_date < now) {
+                    (newTasks["-2"]).push(task);
+                } else if (task.status != "complete") {
                     (newTasks["-1"]).push(task);
                 }
             }
@@ -62,9 +68,15 @@ export default function Dashboard() {
 
     useEffect(() => {getData();},[]);
 
+    function handleClick(task) {
+        taskSetter(task.id);
+        viewSetter("taskDetail");
+    }
+
     return (<>
+        <h1>Dashboard</h1>
         <Container>
-            <Row className="g-4">
+            <Row>
                 <Col>
                     <Card>
                         <CardHeader>
@@ -74,7 +86,7 @@ export default function Dashboard() {
                             <Badge color={stats.overdue_tasks == 0 ? "success" : (stats.overdue_tasks < 5 ? "warning" : "danger")}><h2 style={{"margin":"0px"}}>{stats.overdue_tasks}</h2></Badge>
                         </CardBody>
                         <CardFooter>
-                            Overdue Task{stats["overdue_tasks"] != 1 ? "s" : ""}{stats["overdue_tasks"] == 0 ? "!" : "."}
+                            Overdue Task{stats.overdue_tasks != 1 ? "s" : ""}{stats.overdue_tasks == 0 ? "!" : "."}
                         </CardFooter>
                     </Card>
                 </Col>
@@ -93,27 +105,28 @@ export default function Dashboard() {
                 </Col>
             </Row>
             {lists.map((list) => <>
-                <Row>
+
+                {(seeMore || list.id < 0) && 
+                <Row className="m-2 mt-3">
                     <Col>
                         <h2>
                             <span style={{"float":"left"}}>{list.name}</span> 
                             {list.group_id != null && <span style={{"float":"right"}}>Group: {list.group_name}</span>}
                         </h2>
-                        <Table>
+                        <Table striped className="tasks-table">
                             <thead>
                                 <tr>
                                     <th>ID</th>
                                     <th>Title</th>
+                                    <th>Task List</th>
                                     <th>Status</th>
                                     <th>Priority</th>
-                                    <th>Due By</th>
-                                    <th>Assigned To</th>
-                                    <th>Created By</th>
-                                    <th>Created At</th>
+                                    <th>Due Date</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {tasks[list.id] != null && tasks[list.id].map((task) => <tr>
+                                {tasks[list.id] != null &&
+                                tasks[list.id].map((task) => <tr className="clickable-row" onClick={() => handleClick(task)}>
                                     <th scope="row">{task.id}</th>
                                     <td>{task.title}</td>
                                     <td>{task.status}</td>
@@ -127,7 +140,8 @@ export default function Dashboard() {
                         </Table>
                     </Col>
                 </Row>
-            </>)}
+            }</>)}
+            <Button onClick={() => setSeeMore((prev) => !prev)}>See {seeMore ? "Less" : "More"}</Button>
         </Container>
     </>);
 }

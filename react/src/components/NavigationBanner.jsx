@@ -36,6 +36,8 @@ export default function NavigationBanner({ isAdmin, viewSetter, onLogoff }) {
                 </Button>
                 </Nav>
             </Navbar>
+
+            <br/><br/> {/* Helps with the spacing */}
         </>
     );
 }

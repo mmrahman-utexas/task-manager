@@ -289,7 +289,7 @@ function App() {
       default:
         return (<>
             <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError)}/>
-            <Dashboard/>
+            <Dashboard taskSetter={setSelectedTaskId} viewSetter={setCurrentView}/>
         </>);
     }
   }

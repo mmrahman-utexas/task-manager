@@ -105,7 +105,6 @@ export default function Dashboard({ taskSetter, viewSetter }) {
                 </Col>
             </Row>
             {lists.map((list) => <>
-
                 {(seeMore || list.id < 0) && 
                 <Row className="m-2 mt-3">
                     <Col>
@@ -116,12 +115,12 @@ export default function Dashboard({ taskSetter, viewSetter }) {
                         <Table striped className="tasks-table">
                             <thead>
                                 <tr>
-                                    <th>ID</th>
-                                    <th>Title</th>
-                                    <th>Task List</th>
-                                    <th>Status</th>
-                                    <th>Priority</th>
-                                    <th>Due Date</th>
+                                    <th className={list.id == -2 ? "overdue-header" : ""}>ID</th>
+                                    <th className={list.id == -2 ? "overdue-header" : ""}>Title</th>
+                                    <th className={list.id == -2 ? "overdue-header" : ""}>Task List</th>
+                                    <th className={list.id == -2 ? "overdue-header" : ""}>Status</th>
+                                    <th className={list.id == -2 ? "overdue-header" : ""}>Priority</th>
+                                    <th className={list.id == -2 ? "overdue-header" : ""}>Due Date</th>
                                 </tr>
                             </thead>
                             <tbody>

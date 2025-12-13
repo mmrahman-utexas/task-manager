@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Badge, Button, ButtonGroup, Container, Modal, ModalBody, ModalHeader, Table, Input, Form, FormGroup, Label, ModalFooter } from "reactstrap";
-import { IoIosRefresh } from "react-icons/io";
 
 
 const BASE = "http://localhost:5000/";
@@ -109,7 +108,7 @@ export default function AdminPage() {
             }
             <Container>
                 <h1>Admin</h1>
-                <Button id="refresh" onClick={() => getUsers()}><IoIosRefresh /></Button>
+                <Button id="refresh" onClick={() => getUsers()}>{"\u27F3"}</Button>
                 <Table hover striped>
                     <thead>
                         <tr>

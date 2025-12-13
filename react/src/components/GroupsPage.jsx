@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { Badge, Button, ButtonGroup, Container, Modal, ModalBody, ModalHeader, Table, Input, Form, FormGroup, Label, ModalFooter, List } from "reactstrap";
-import { IoIosRefresh } from "react-icons/io";
+import { Button, ButtonGroup, Container, Modal, ModalBody, ModalHeader, Table, Input, Form, FormGroup, Label, ModalFooter, List } from "reactstrap";
 
 export default function GroupsPage() {
     const [groups, setGroups] = useState([]);
@@ -242,7 +241,7 @@ export default function GroupsPage() {
             </>}
             <Container>
                 <h1>Groups</h1>
-                <Button id="refresh" onClick={() => getGroups()}><IoIosRefresh /></Button>
+                <Button id="refresh" onClick={() => getGroups()}>{"\u27F3"}</Button>
                 <Button style={{"float":"right"}} onClick={() => setCreating(true)}>Create Group</Button>
                 <Table hover striped>
                     <thead>

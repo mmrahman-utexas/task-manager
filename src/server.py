@@ -15,8 +15,8 @@ from src.api.groups import router as groups_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    task.rebuild_tables()   # seed before serving
-    task.populate_sample_tables() 
+    if task.build_tables():   # seed before serving
+        task.populate_sample_tables() # Uncomment to populate the database with sample data
     yield                       # app runs
 
 app = FastAPI(lifespan=lifespan)

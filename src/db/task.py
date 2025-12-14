@@ -32,10 +32,24 @@ def rebuild_tables():
     conn.commit()
     conn.close()
     
-    # Seed with a default user and list for testing
-    # create_user('admin', ph.hash('admin123'), email='admin@example.com', role='admin')
-    # create_tasklist(created_by='admin', name='Default List')
-    # create_group('SWEN-610')
+
+def build_tables():
+    """Build the DB tables if needed"""
+    tables = ('groups','lists','profiles','rosters','stats','tags',
+              'tasks','tagging','users','sessions')
+    exists_sql = \
+        'SELECT COUNT(*) \n'\
+        'FROM information_schema.tables \n'\
+        'WHERE table_schema = \'public\' \n'\
+        'AND table_name IN %(tables)s'
+    count, = exec_get_one(exists_sql, {"tables" : tables})
+    if count < len(tables):
+        print("Tables are missing, rebuilding database...")
+        rebuild_tables()
+        return True
+    else:
+        print("Tables are loaded")
+        return False    
 
 
 def populate_sample_tables():

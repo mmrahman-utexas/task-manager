@@ -207,7 +207,7 @@ function App() {
         return (
           <>
             <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError, setUser)} user={user}/>
-            <CreateTaskList onNavigateBack={() => setCurrentView("tasks")} />
+            <CreateTaskList onNavigateBack={() => setCurrentView("tasks")} user={user}/>
           </>
         );
       case "createTag":

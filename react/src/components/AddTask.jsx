@@ -10,7 +10,7 @@ function AddTask({ onNavigateBack }) {
     title: '',
     description: '',
     list_id: '',
-    created_by: '',
+    created_by: user,
     assigned_to: '',
     priority: '',
     status: '',
@@ -64,7 +64,7 @@ function AddTask({ onNavigateBack }) {
       title: formData.title.trim(),
       description: formData.description.trim() || null,
       list_id: parseInt(formData.list_id, 10),
-      created_by: formData.created_by.trim(),
+      created_by: user,
       assigned_to: formData.assigned_to.trim() || null,
       priority: formData.priority || null,
       status: formData.status || null,
@@ -88,7 +88,6 @@ function AddTask({ onNavigateBack }) {
           title: '',
           description: '',
           list_id: '',
-          created_by: '',
           assigned_to: '',
           priority: '',
           status: '',
@@ -173,18 +172,6 @@ function AddTask({ onNavigateBack }) {
               </option>
             ))}
           </select>
-        </div>
-        
-        <div className="form-group">
-          <label htmlFor="created_by">Created By *</label>
-          <input 
-            type="text" 
-            id="created_by" 
-            name="created_by"
-            value={formData.created_by}
-            onChange={handleInputChange}
-            required 
-          />
         </div>
         
         <div className="form-group">

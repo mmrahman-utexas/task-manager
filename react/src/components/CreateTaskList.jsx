@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import '../styles/TaskManager.css';
 import { BASE } from '../App';
 
-function CreateTaskList({ onNavigateBack }) {
+function CreateTaskList({ onNavigateBack, user }) {
   const [message, setMessage] = useState({ text: '', type: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [taskLists, setTaskLists] = useState([]);
@@ -10,7 +10,6 @@ function CreateTaskList({ onNavigateBack }) {
   const [loading, setLoading] = useState(true);
   const [formData, setFormData] = useState({
     name: '',
-    created_by: '',
     group_id: ''
   });
 
@@ -69,7 +68,7 @@ function CreateTaskList({ onNavigateBack }) {
 
     const submitData = {
       name: formData.name.trim(),
-      created_by: formData.created_by.trim(),
+      created_by: user,
       group_id: formData.group_id ? parseInt(formData.group_id, 10) : null
     };
 
@@ -89,7 +88,6 @@ function CreateTaskList({ onNavigateBack }) {
         setMessage({ text: `Task list created successfully! ID: ${result.id}`, type: 'success' });
         setFormData({
           name: '',
-          created_by: '',
           group_id: ''
         });
         await loadTaskLists();
@@ -142,19 +140,6 @@ function CreateTaskList({ onNavigateBack }) {
             value={formData.name}
             onChange={handleInputChange}
             placeholder="Enter task list name"
-            required 
-          />
-        </div>
-        
-        <div className="form-group">
-          <label htmlFor="created_by">Created By *</label>
-          <input 
-            type="text" 
-            id="created_by" 
-            name="created_by"
-            value={formData.created_by}
-            onChange={handleInputChange}
-            placeholder="Enter your username"
             required 
           />
         </div>

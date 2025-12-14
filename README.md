@@ -81,6 +81,8 @@ Groups are how users collaborate with other users to complete tasks. Users can c
 
 > __Note:__ To add users to a group, users must know the exact username of who they are adding. Adding users via email is not supported.
 
+Managers of groups can add members, as well as delete the group. Non-managers can only view the members of groups they are a part of.
+
 ### Statistics
 The statistics page displays several metrics of performance, including tasks completed, groups managed, etc. To navigate to it, click the `Stats` button in the NavBar.
 
@@ -90,6 +92,9 @@ For admin accounts, an additional tab will appear in the NavBar at the top of th
 Suspension of a user is a temporary "timeout," preventing the user from using the application until their suspension expires. Banning a user is an indefinite suspension and must be manually undone by an admin to allow access again.
 
 > __Note:__ To prevent abuse, __admins are not allowed to alter the permissions of other admins via the application__. If you must alter the permissions of an admin, contact the curators of the database (if not yourself) and have them alter them directly.
+
+An admin account will be provided to you on startup.  
+<span style="color:grey">(For SWEN-610 this is username: admin, password: admin123)</span>.
 
 ## Roles
 As of this version, there are three roles: user, moderator, and admin. Moderators have all the permissions of users as well as limited access to administration tools. Admins have all the permissions of moderators and have access to all of the administration tools. 

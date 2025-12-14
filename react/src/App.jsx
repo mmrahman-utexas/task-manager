@@ -27,7 +27,7 @@ async function login(event, setter, viewSetter, roleSetter, userSetter) {
     // The GET request
     let response = await fetch(url, { credentials : 'include' });
     if (!response.ok) {
-      let errorData = await response.json()
+      let errorData = await response.json();
       throw new Error(`${errorData.detail}`);
     }
     if (response.status === 200) {
@@ -235,7 +235,7 @@ function App() {
         return (
           <>
             <NavigationBanner viewSetter={setCurrentView} role={role} onLogoff={() => logoff(setLoginError, setUser, setRole)} user={user}/>
-            <AdminPage role={role}/>
+            <AdminPage user={user} role={role}/>
           </>
         );
 

@@ -72,7 +72,13 @@ def promote_user(user : str, payload : Role, session : str = Cookie()):
             raise invalid
         
         user = user.replace("%20"," ")
+        user_dat = task.get_user(user)
+        if user_dat is None:
+            raise HTTPException(status_code=404, detail=f"User {user} not found")
         role = payload.role
+        if (role == 'admin') and (user_dat[4] or user_dat[6]): 
+            # suspended or banned users shouldn't be admins
+            raise HTTPException(status_code=400, detail=f"User {user} is currently suspended or banned.")
         task.update_user(user, role=role)
     except HTTPException:
         raise

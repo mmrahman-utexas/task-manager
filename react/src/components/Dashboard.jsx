@@ -113,7 +113,7 @@ export default function Dashboard({ taskSetter, viewSetter }) {
                             <span style={{"float":"left"}}>{list.name}</span> 
                             {list.group_id != null && <span style={{"float":"right"}}>Group: {list.group_name}</span>}
                         </h2>
-                        <Table striped className="tasks-table">
+                        <Table hover striped className="tasks-table">
                             <thead>
                                 <tr>
                                     <th className={list.id == -2 ? "overdue-header" : ""}>ID</th>

@@ -48,7 +48,7 @@ function CreateTaskList({ onNavigateBack, user }) {
       }
       setGroups(groups);
     } catch (error) {
-      console.log(error)
+      console.error(error)
     }
   }
 

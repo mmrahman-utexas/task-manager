@@ -1,8 +1,6 @@
 from fastapi import APIRouter, HTTPException, Query, Cookie
 from src.db import task
 from src.api.swen610_api_utils import *
-from fastapi.responses import JSONResponse
-from typing import Optional
 
 router = APIRouter(prefix="/groups", tags=["groups"])
 

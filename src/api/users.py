@@ -2,7 +2,6 @@ from fastapi import APIRouter, HTTPException, Query, Cookie
 from src.db import task
 from src.api.swen610_api_utils import *
 from fastapi.responses import JSONResponse
-from typing import Optional
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -10,9 +9,9 @@ router = APIRouter(prefix="/users", tags=["users"])
 @router.get("")
 def get_users(session : str = Cookie()):
     try:
-        # Only admins should be allowed access to all users
+        # Only admins/moderators should be allowed access to all users
         user = task.get_user_from_session(session)
-        if (not task.is_admin(user)):
+        if (not task.is_mod(user)):
             raise invalid
         rows = task.get_all_users()
         # rows: [(username,email,created_at,role,suspended,suspend_expire), ...]
@@ -115,9 +114,10 @@ def new_user(user : User):
 @router.get("/admin")
 def is_admin(session : str = Cookie(alias="session")):
     user = task.get_user_from_session(session)
-    admin = task.is_admin(user)
-    if (not admin):
+    if user is None:
         raise invalid
+    role = task.get_user(user)[3]
+    return {"role" : role}
 
 
 @router.get("/login")
@@ -127,7 +127,16 @@ def login(
 ):
     try:
         if (not task.login(username, password)):
-            raise HTTPException(status_code=401, detail="invalid credentials")
+            # Error handling
+            user = task.get_user(username)
+            if user is None:
+                # Not technically true but I assume this is slightly more secure
+                raise HTTPException(status_code=401, detail="Invalid username or password")
+            if user[6]: # banned
+                raise HTTPException(status_code=401, detail=f"User {username} has been banned")
+            if user[4]: # suspended
+                raise HTTPException(status_code=401, detail=f"User {username} has been suspended until {user[5]}")
+            raise HTTPException(status_code=401, detail="Invalid username or password")
         else:
             token = task.create_session(username)
             response = JSONResponse(content={"message" : "session created successfully"})

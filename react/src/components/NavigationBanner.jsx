@@ -3,13 +3,15 @@ import { Button, Col, Container, Nav, Navbar, NavbarBrand, NavItem, Row } from '
 import '../styles/TaskManager.css';
 
 
-export default function NavigationBanner({ isAdmin, viewSetter, onLogoff, user }) {
+export default function NavigationBanner({ role, viewSetter, onLogoff, user }) {
 
     return (user != null &&
         <>
             <Navbar id="navigation" color="light" fixed="top">
-                <Button onClick={() => viewSetter("dashboard")} color=""><NavbarBrand>TaskMaster</NavbarBrand></Button>
-                { isAdmin &&
+                <Button onClick={() => viewSetter("dashboard")} color="">
+                    <NavbarBrand>TaskMaster</NavbarBrand>
+                </Button>
+                { (role === 'admin' || role === 'moderator') &&
                 <Nav>
                 <Button onClick={() => viewSetter("admin")} color="">
                     Admin

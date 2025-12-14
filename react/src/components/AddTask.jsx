@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import '../styles/TaskManager.css';
 import { BASE } from '../App';
 
-function AddTask({ onNavigateBack }) {
+function AddTask({ onNavigateBack, user }) {
   const [lists, setLists] = useState([]);
   const [message, setMessage] = useState({ text: '', type: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -10,7 +10,6 @@ function AddTask({ onNavigateBack }) {
     title: '',
     description: '',
     list_id: '',
-    created_by: user,
     assigned_to: '',
     priority: '',
     status: '',

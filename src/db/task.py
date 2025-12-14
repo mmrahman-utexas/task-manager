@@ -175,6 +175,24 @@ def is_admin(username : str) -> bool:
     return count > 0
 
 
+def is_mod(username : str) -> bool:
+    """
+    Returns whether the current user is a moderator (or admin)
+
+    Args:
+        username (str): the username
+
+    Returns:
+        bool: whether the current user is a moderator (or admin)
+    """
+    sql = \
+        'SELECT COUNT(*) FROM users '\
+        'WHERE username = %(username)s '\
+        'AND role = \'admin\' OR role = \'moderator\''
+    count, = exec_get_one(sql,{'username' : username})
+    return count > 0
+
+
 def login(username : str, password : str) -> bool:
     """
     Returns True if the username and password match the database, False otherwise

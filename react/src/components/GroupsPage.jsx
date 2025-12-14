@@ -22,13 +22,12 @@ export default function GroupsPage() {
 
             var result = await response.json();
             setGroups(result);
-            console.log(result);
         } catch (error) {
             console.error(error.message);
         }
     }
 
-    // Copied from AddTask.jsx
+    // Repurposed from AddTask.jsx
     async function loadLists() {
         try {
             const response = await fetch(BASE + 'tasklists', {
@@ -128,7 +127,7 @@ export default function GroupsPage() {
             });
             getGroups();
         } catch (error) {
-            console.log(error.message);
+            console.error(error.message);
         }
 
     }
@@ -151,7 +150,7 @@ export default function GroupsPage() {
             });
             getGroups();
         } catch (error) {
-            console.log(error.message);
+            console.error(error.message);
         }
 
     }

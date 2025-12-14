@@ -6,7 +6,7 @@ var DEFAULT_SUSPEND_DATE = new Date()
 DEFAULT_SUSPEND_DATE.setDate((new Date()).getDate() + 7);
 DEFAULT_SUSPEND_DATE = DEFAULT_SUSPEND_DATE.toISOString().substring(0,10);
 
-export default function AdminPage() {
+export default function AdminPage({ role }) {
     const [users, setUsers] = useState([]);
     // Can be "Susupending", "Banning", "Promoting", or "None" (or anything else)
     const [adminAction, setAdminAction] = useState("None");
@@ -42,10 +42,9 @@ export default function AdminPage() {
             }
             getUsers();
         } catch (error) {
-            console.log(error.message);
+            console.error(error.message);
         }
     }
-
 
     async function getUsers() {
         const url = BASE + "users";
@@ -117,7 +116,7 @@ export default function AdminPage() {
                             <th>Suspended?</th>
                             <th>Suspended Until</th>
                             <th>Banned?</th>
-                            <th>Admin</th>
+                            {role === 'admin' && <th>Admin</th>}
                         </tr>
                     </thead>
                     <tbody>
@@ -130,7 +129,7 @@ export default function AdminPage() {
                             <td><Badge color={user.suspended ? "warning" : "secondary"}>{(user.suspended ? "Yes" : "No")}</Badge></td>
                             <td>{user.suspend_expire ? user.suspend_expire : "–––"}</td>
                             <td><Badge color={user.banned ? "danger" : "secondary"}>{user.banned ? "Yes" : "No"}</Badge></td>
-                            <td>
+                            {role === 'admin' && <td>
                                 <ButtonGroup>
                                     {user.role != 'admin' && 
                                     <>
@@ -149,7 +148,7 @@ export default function AdminPage() {
                                     </>
                                 }
                                 </ButtonGroup>
-                            </td>
+                            </td>}
                         </tr>
                         )}
                     </tbody>

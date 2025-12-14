@@ -4,12 +4,14 @@ import { BASE } from '../App';
 
 function AddTask({ onNavigateBack, user }) {
   const [lists, setLists] = useState([]);
+  const [assignableUsers, setAssignableUsers] = useState([]);
   const [message, setMessage] = useState({ text: '', type: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
     title: '',
     description: '',
     list_id: '',
+    created_by: '',
     assigned_to: '',
     priority: '',
     status: '',
@@ -18,6 +20,7 @@ function AddTask({ onNavigateBack, user }) {
 
   useEffect(() => {
     loadLists();
+    loadAssignableUsers();
   }, []);
 
   async function loadLists() {
@@ -37,6 +40,23 @@ function AddTask({ onNavigateBack, user }) {
       }
     } catch (error) {
       setMessage({ text: 'Failed to load task lists: ' + error.message, type: 'error' });
+    }
+  }
+
+  async function loadAssignableUsers() {
+    try {
+      const response = await fetch(BASE + 'tasks/assignable-users', {
+        credentials: 'include'
+      });
+      if (!response.ok) {
+        throw new Error('Failed to fetch assignable users');
+      }
+      
+      const usersData = await response.json();
+      setAssignableUsers(usersData);
+    } catch (error) {
+      console.error('Failed to load assignable users:', error);
+      setMessage({ text: 'Failed to load assignable users: ' + error.message, type: 'error' });
     }
   }
 
@@ -175,13 +195,22 @@ function AddTask({ onNavigateBack, user }) {
         
         <div className="form-group">
           <label htmlFor="assigned_to">Assigned To</label>
-          <input 
-            type="text" 
-            id="assigned_to" 
+          <select
+            id="assigned_to"
             name="assigned_to"
             value={formData.assigned_to}
             onChange={handleInputChange}
-          />
+          >
+            <option value="">Unassigned</option>
+            {assignableUsers.map(user => (
+              <option key={user.username} value={user.username}>
+                {user.username} ({user.email})
+              </option>
+            ))}
+          </select>
+          <small style={{ color: '#666', display: 'block', marginTop: '5px' }}>
+            You can only assign to yourself or members of groups you manage
+          </small>
         </div>
         
         <div className="form-group">

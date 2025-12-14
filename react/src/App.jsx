@@ -204,7 +204,7 @@ function App() {
         return (
           <>
             <NavigationBanner viewSetter={setCurrentView} role={role} onLogoff={() => logoff(setLoginError, setUser, setRole)} user={user}/>
-            <AddTask onNavigateBack={() => setCurrentView("tasks")} user={user} />
+            <AddTask onNavigateBack={() => setCurrentView("tasks")} user={user} />  {/* Added user prop */}
           </>
         );
       case "createList":

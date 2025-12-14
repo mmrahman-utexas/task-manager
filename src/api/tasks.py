@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Cookie, HTTPException
+from typing import Optional
 from src.db import task
 from pydantic import BaseModel
 from typing import Optional, List
@@ -28,17 +29,77 @@ class TaskUpdate(BaseModel):
     tags: Optional[List[int]] = None
 
 
-# --- Tasks ---
+# --- IMPORTANT: Specific routes MUST come BEFORE parameterized routes ---
+
+# GET /tasks/assignable-users (MOVED UP - must be before /tasks/{task_id})
+@router.get("/assignable-users")
+def get_assignable_users(session: Optional[str] = Cookie(None)):
+    """Get list of users that the current user can assign tasks to"""
+    try:
+        if session is None:
+            raise invalid
+            
+        user = task.get_user_from_session(session)
+        if user is None:
+            raise invalid
+        
+        users = task.get_users_assignable_by(user)
+        return [
+            {
+                "username": u[0],
+                "email": u[1]
+            }
+            for u in users
+        ]
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# GET /tasks/bylist/{tasklist_id} (Keep this before /tasks/{task_id} too)
+@router.get("/bylist/{tasklist_id}")
+def get_task_by_list(tasklist_id: int, session: str = Cookie()):
+    try:
+        user = task.get_user_from_session(session)
+        if user is None:
+            raise invalid
+        
+        tasks = task.get_tasks_in_list(tasklist_id)
+
+        return [
+            {   
+                "id": row[0],
+                "title": row[1],
+                "description": row[2],
+                "list_id": row[3],
+                "status": row[4],
+                "assigned_to": row[5],
+                "created_by": row[6],
+                "created_at": row[7],
+                "priority": row[8],
+                "due_date": row[9]
+            }
+            for row in tasks
+        ]
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# --- Now the general/parameterized routes ---
+
+# GET /tasks (Get all tasks)
 @router.get("")
-def get_tasks(session : str = Cookie()):
+def get_tasks(session: str = Cookie()):
     try:
         user = task.get_user_from_session(session)
         if user is None:
             raise invalid
         rows = task.get_all_visible_tasks(user)
-        # tasks: (id,title,description,list_id,status,assigned_to,created_by,created_at,priority,due_date[,tags])
+        
         def task_to_dict(t):
-            # t may include tags as last element if add_tags_to_tasks appended it; handle gracefully
             base = {
                 "id": t[0],
                 "title": t[1],
@@ -61,6 +122,7 @@ def get_tasks(session : str = Cookie()):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# GET /tasks/{task_id} (Get single task - MOVED DOWN)
 @router.get("/{task_id}")
 def get_task_by_id(task_id: int, session: str = Cookie()):
     try:
@@ -91,15 +153,22 @@ def get_task_by_id(task_id: int, session: str = Cookie()):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# POST /tasks (Create task)
 @router.post("")
 def create_task_endpoint(task_data: TaskCreate, session: str = Cookie()):
     try:
-        # Verify user has permission to create
         user = task.get_user_from_session(session)
         if user is None:
             raise invalid
         
-        # Parse due_date if provided
+        if task_data.assigned_to and task_data.assigned_to != user:
+            if not task.can_assign_to(user, task_data.assigned_to):
+                raise HTTPException(
+                    status_code=403, 
+                    detail=f"You don't have permission to assign tasks to {task_data.assigned_to}. "
+                           "Only group managers can assign tasks to their group members."
+                )
+        
         due_date = None
         if task_data.due_date:
             try:
@@ -107,12 +176,10 @@ def create_task_endpoint(task_data: TaskCreate, session: str = Cookie()):
             except:
                 raise HTTPException(status_code=400, detail="Invalid due_date format")
         
-        # Call create_task with correct positional argument order
-        # Signature: create_task(created_by, title, list_id, description=None, priority=None, status=None, ...)
         task_id = task.create_task(
-            created_by=task_data.created_by,  # 1st positional arg
-            title=task_data.title,            # 2nd positional arg
-            list_id=task_data.list_id,        # 3rd positional arg
+            created_by=task_data.created_by,
+            title=task_data.title,
+            list_id=task_data.list_id,
             description=task_data.description,
             priority=task_data.priority,
             status=task_data.status,
@@ -126,15 +193,29 @@ def create_task_endpoint(task_data: TaskCreate, session: str = Cookie()):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# PUT /tasks/{task_id} (Update task)
 @router.put("/{task_id}")
 def update_task_endpoint(task_id: int, task_data: TaskUpdate, session: str = Cookie()):
     try:
-        # Verify user has permission to edit
         user = task.get_user_from_session(session)
         if user is None:
             raise invalid
         
-        # Parse due_date if provided
+        if not task.can_manage_task(user, task_id):
+            raise HTTPException(
+                status_code=403,
+                detail="You don't have permission to edit this task. "
+                       "Only the task creator, group managers, or admins can edit tasks."
+            )
+        
+        if task_data.assigned_to:
+            if not task.can_assign_to(user, task_data.assigned_to):
+                raise HTTPException(
+                    status_code=403,
+                    detail=f"You don't have permission to assign tasks to {task_data.assigned_to}. "
+                           "Only group managers can assign tasks to their group members."
+                )
+        
         due_date = None
         if task_data.due_date:
             try:
@@ -142,7 +223,6 @@ def update_task_endpoint(task_id: int, task_data: TaskUpdate, session: str = Coo
             except:
                 raise HTTPException(status_code=400, detail="Invalid due_date format")
         
-        # Update the task
         task.update_task(
             task_id=task_id,
             title=task_data.title,
@@ -156,38 +236,6 @@ def update_task_endpoint(task_id: int, task_data: TaskUpdate, session: str = Coo
         )
         
         return {"id": task_id, "status": "updated"}
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-    
-
-@router.get("/bylist/{tasklist_id}")
-def get_task_by_list(tasklist_id : int, session : str = Cookie()):
-    try:
-        user = task.get_user_from_session(session)
-        if user is None:
-            raise invalid
-        
-        tasks = task.get_tasks_in_list(tasklist_id)
-
-        return [
-            {   
-                "id" : row[0],
-                "title" : row[1],
-                "description" : row[2],
-                "list_id" : row[3],
-                "status" : row[4],
-                "assigned_to" : row[5],
-                "created_by" : row[6],
-                "created_at" : row[7],
-                "priority" : row[8],
-                "due_date" : row[9]
-            }
-            for row in tasks
-        ]
-
-
     except HTTPException:
         raise
     except Exception as e:

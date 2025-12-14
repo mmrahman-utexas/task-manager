@@ -188,7 +188,7 @@ def is_mod(username : str) -> bool:
     sql = \
         'SELECT COUNT(*) FROM users '\
         'WHERE username = %(username)s '\
-        'AND role = \'admin\' OR role = \'moderator\''
+        'AND (role = \'admin\' OR role = \'moderator\')'
     count, = exec_get_one(sql,{'username' : username})
     return count > 0
 
@@ -1026,7 +1026,7 @@ def get_all_visible_groups(username : str) -> list:
     """
     groupid_sql = ''
     # Allow admins to view all groups while restricting non-admins
-    if not is_admin(username):
+    if not is_mod(username):
         groupid_sql = 'SELECT group_id FROM rosters WHERE username = %(username)s'
     else:
         groupid_sql = 'SELECT id FROM groups'

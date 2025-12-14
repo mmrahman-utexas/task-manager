@@ -37,7 +37,7 @@ def check_position(group_id : int, session : str = Cookie()):
         user = task.get_user_from_session(session)
         if user is None:
             raise invalid
-        result = task.is_admin(user) or task.is_manager(user, group_id)
+        result = task.is_mod(user) or task.is_manager(user, group_id)
         return {"is_manager" : result}
     except HTTPException:
         raise
@@ -106,6 +106,22 @@ def delete_group(group_id : int, session : str = Cookie()):
             task.delete_group(group_id)
         else:
             raise invalid
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    
+
+@router.delete("/leave/{group_id}")
+def leave_group(group_id : int, session : str = Cookie()):
+    try:
+        user = task.get_user_from_session(session)
+        if user is None:
+            raise invalid   
+        if not task.is_manager(user, group_id):
+            task.remove_members(group_id, [user])
+        else:
+            raise HTTPException(status_code=400, detail="Cannot leave a group you manage")
     except HTTPException:
         raise
     except Exception as e:

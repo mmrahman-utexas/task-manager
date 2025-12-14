@@ -97,7 +97,9 @@ An admin account will be provided to you on startup.
 <span style="color:grey">(For SWEN-610 this is username: admin, password: admin123)</span>.
 
 ## Roles
-As of this version, there are three roles: user, moderator, and admin. Moderators have all the permissions of users as well as limited access to administration tools. Admins have all the permissions of moderators and have access to all of the administration tools. 
+As of this version, there are three roles: user, moderator, and admin. Moderators have all the permissions of users as well as limited access to administration tools. Admins have all the permissions of moderators and have access to all of the administration tools.
+
+Moderators can moderate user groups and can view all user data (except passwords of course). Admins can also moderate groups and also have the ability to modify user and moderator permissions.
 
 ## Support
 For any questions, please contact Connor Novak (cjn7005@rit.edu) or Mesbahur Rahman (mr6271@rit.edu). 

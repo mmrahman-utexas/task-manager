@@ -5,7 +5,7 @@ import { BASE } from '../App';
 export default function GroupsPage() {
     const [groups, setGroups] = useState([]);
     const [selectedGroup, setSelectedGroup] = useState(null);
-    // Can be "Checking," "Adding," "Deleting," or "None" (or anything else)
+    // Can be "Checking," "Adding," "Deleting," "Leaving", or "None" (or anything else)
     const [groupAction, setGroupAction] = useState("None");
     const [managerMask, setManagerMask] = useState([]);
     const [creating, setCreating] = useState(false);
@@ -129,7 +129,19 @@ export default function GroupsPage() {
         } catch (error) {
             console.error(error.message);
         }
+    }
 
+    async function leaveGroup(group) {
+        try {
+            const url = BASE + `groups/leave/${group.id}`;
+            let response = await fetch(url, {
+                method : "DELETE",
+                credentials : 'include'
+            });
+            getGroups();
+        } catch (error) {
+            console.error(error.message);
+        }
     }
 
     async function addMembers(event) {
@@ -231,11 +243,21 @@ export default function GroupsPage() {
             </Modal>
             {/* Delete modal */}
             {groupAction == "Deleting" && selectedGroup != null && <>
-                <Modal isOpen={true} onClosed={() => {setSelectedGroup(null); setGroupAction("None");}}>
+                <Modal isOpen={groupAction == "Deleting"} onClosed={() => {setSelectedGroup(null); setGroupAction("None");}}>
                     <ModalHeader>Delete Group {selectedGroup.name}?</ModalHeader>
                     <ModalFooter>
                         <Button onClick={() => {setGroupAction("None"); setSelectedGroup(null);}}>Close</Button>
                         <Button color="danger" onClick={() => {deleteGroup(selectedGroup); setGroupAction("None"); setSelectedGroup(null);}}>Delete</Button>
+                    </ModalFooter>
+                </Modal>
+            </>}
+            {/* Leaving modal */}
+            {groupAction == "Leaving" && selectedGroup != null && <>
+                <Modal isOpen={groupAction == "Leaving"} onClosed={() => {setSelectedGroup(null); setGroupAction("None");}}>
+                    <ModalHeader>Leave Group {selectedGroup.name}?</ModalHeader>
+                    <ModalFooter>
+                        <Button onClick={() => {setGroupAction("None"); setSelectedGroup(null);}}>Close</Button>
+                        <Button color="danger" onClick={() => {leaveGroup(selectedGroup); setGroupAction("None"); setSelectedGroup(null);}}>Leave</Button>
                     </ModalFooter>
                 </Modal>
             </>}
@@ -267,14 +289,15 @@ export default function GroupsPage() {
                             <td>
                                 <ButtonGroup>
                                     <Button onClick={() => {setSelectedGroup(group); setGroupAction("Checking")}}>Members</Button>
-                                    {managerMask[i] && 
+                                    {(managerMask[i] && 
                                     <>
                                         <Button color="success" onClick={() => {setSelectedGroup(group); setGroupAction("Adding");}}>
                                             Add Member
                                         </Button>
                                         <Button color="danger" onClick={() => {setSelectedGroup(group); setGroupAction("Deleting");}}>Delete</Button>
-                                    </>
-                                    }
+                                    </>) || <> 
+                                        <Button color="danger" onClick={() => {setSelectedGroup(group); setGroupAction("Leaving");}}>Leave</Button>
+                                    </>}
                                 </ButtonGroup>
                             </td>
                         </tr>

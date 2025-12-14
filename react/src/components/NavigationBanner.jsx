@@ -3,9 +3,9 @@ import { Button, Col, Container, Nav, Navbar, NavbarBrand, NavItem, Row } from '
 import '../styles/TaskManager.css';
 
 
-export default function NavigationBanner({ isAdmin, viewSetter, onLogoff }) {
+export default function NavigationBanner({ isAdmin, viewSetter, onLogoff, user }) {
 
-    return (
+    return (user != null &&
         <>
             <Navbar id="navigation" color="light" fixed="top">
                 <Button onClick={() => viewSetter("dashboard")} color=""><NavbarBrand>TaskMaster</NavbarBrand></Button>

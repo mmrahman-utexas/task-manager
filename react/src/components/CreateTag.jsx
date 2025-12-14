@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import '../styles/TaskManager.css';
+import { BASE } from '../App';
 
 function CreateTag({ onNavigateBack }) {
   const [message, setMessage] = useState({ text: '', type: '' });
@@ -17,7 +18,7 @@ function CreateTag({ onNavigateBack }) {
 
   async function loadTags() {
     try {
-      const response = await fetch('http://localhost:5000/tags', {
+      const response = await fetch(BASE + 'tags', {
         credentials: 'include'
       });
       
@@ -54,7 +55,7 @@ function CreateTag({ onNavigateBack }) {
     };
 
     try {
-      const response = await fetch('http://localhost:5000/tags', {
+      const response = await fetch(BASE + 'tags', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',

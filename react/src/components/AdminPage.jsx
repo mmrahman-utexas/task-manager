@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react";
 import { Badge, Button, ButtonGroup, Container, Modal, ModalBody, ModalHeader, Table, Input, Form, FormGroup, Label, ModalFooter } from "reactstrap";
-
-
-const BASE = "http://localhost:5000/";
+import { BASE } from '../App';
 
 var DEFAULT_SUSPEND_DATE = new Date()
 DEFAULT_SUSPEND_DATE.setDate((new Date()).getDate() + 7);
@@ -50,7 +48,7 @@ export default function AdminPage() {
 
 
     async function getUsers() {
-        const url = "http://localhost:5000/users";
+        const url = BASE + "users";
         try {
             let response = await fetch(url, { credentials : 'include' });
             if (!response.ok) {

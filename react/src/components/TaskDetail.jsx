@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import '../styles/TaskManager.css';
+import { BASE } from '../App';
 
 function TaskDetail({ taskId, onNavigateBack }) {
   const [task, setTask] = useState(null);
@@ -20,7 +21,7 @@ function TaskDetail({ taskId, onNavigateBack }) {
 
   async function loadTask() {
     try {
-      const response = await fetch(`http://localhost:5000/tasks/${taskId}`, { 
+      const response = await fetch(BASE + `tasks/${taskId}`, { 
         credentials: 'include' 
       });
       
@@ -45,7 +46,7 @@ function TaskDetail({ taskId, onNavigateBack }) {
 
   async function loadTaskLists() {
     try {
-      const response = await fetch('http://localhost:5000/tasklists', {
+      const response = await fetch(BASE + 'tasklists', {
         credentials: 'include'
       });
       if (response.ok) {
@@ -59,7 +60,7 @@ function TaskDetail({ taskId, onNavigateBack }) {
 
   async function loadTags() {
     try {
-      const response = await fetch('http://localhost:5000/tags', {
+      const response = await fetch(BASE + 'tags', {
         credentials: 'include'
       });
       if (response.ok) {
@@ -123,7 +124,7 @@ function TaskDetail({ taskId, onNavigateBack }) {
         tags: selectedTags
       };
 
-      const response = await fetch(`http://localhost:5000/tasks/${taskId}`, {
+      const response = await fetch(BASE + `tasks/${taskId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

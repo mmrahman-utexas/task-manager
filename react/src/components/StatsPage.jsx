@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Card, CardBody, CardFooter, CardHeader, Col, Container, Row } from "reactstrap";
+import { BASE } from '../App';
 
 
 
@@ -14,7 +15,7 @@ export default function StatsPage() {
     });
 
     async function getStats() {
-        const url = "http://localhost:5000/users/stats";
+        const url = BASE + "users/stats";
         const response = await fetch(url, { credentials : 'include' })
         if (!response.ok) {
             throw new Error(`Response Status: ${response.status}`)

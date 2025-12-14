@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button, ButtonGroup, Container, Modal, ModalBody, ModalHeader, Table, Input, Form, FormGroup, Label, ModalFooter, List } from "reactstrap";
+import { BASE } from '../App';
 
 export default function GroupsPage() {
     const [groups, setGroups] = useState([]);
@@ -12,7 +13,7 @@ export default function GroupsPage() {
 
 
     async function getGroups() {
-        const url = "http://localhost:5000/groups";
+        const url = BASE + "groups";
         try {
             let response = await fetch(url, { credentials : 'include' });
             if (!response.ok) {
@@ -30,7 +31,7 @@ export default function GroupsPage() {
     // Copied from AddTask.jsx
     async function loadLists() {
         try {
-            const response = await fetch('http://localhost:5000/tasklists', {
+            const response = await fetch(BASE + 'tasklists', {
                 credentials: 'include'
             });
             if (!response.ok) {
@@ -54,7 +55,7 @@ export default function GroupsPage() {
     async function updateManagerMask() {
         const newManagerMask = new Array(groups.length).fill(false);
         for (var i = 0; i < groups.length; i++) {
-        const url = `http://localhost:5000/groups/${groups[i]["id"]}`;
+        const url = BASE + `groups/${groups[i]["id"]}`;
             try {
                 let response = await fetch(url, { credentials : 'include' });
                 if (!response.ok) {
@@ -87,7 +88,7 @@ export default function GroupsPage() {
         } catch {} // If there are no lists then the above code will throw an error
 
         try {
-            const create_url = "http://localhost:5000/groups"
+            const create_url = BASE + "groups"
             let create_response = await fetch(create_url, {credentials : 'include', method : 'POST', headers : {"Content-Type" : "application/json"},
                 body : JSON.stringify({ 
                     "name" : name,
@@ -99,7 +100,7 @@ export default function GroupsPage() {
             }
 
             if (lists.length != 0) {
-                const list_url = `http://localhost:5000/groups/${new_group["id"]}`;
+                const list_url = BASE + `groups/${new_group["id"]}`;
                 let list_response = await fetch(list_url, { credentials : 'include', method : 'PUT', headers : { "Content-Type" : "application/json"}, 
                     body : JSON.stringify({
                         "list" : lists
@@ -120,7 +121,7 @@ export default function GroupsPage() {
 
     async function deleteGroup(group) {
         try {
-            const url = `http://localhost:5000/groups/${group.id}`;
+            const url = BASE + `groups/${group.id}`;
             let response = await fetch(url, {
                 method : "DELETE",
                 credentials : 'include'
@@ -139,7 +140,7 @@ export default function GroupsPage() {
         members = members.filter((str) => str !== '');
 
         try {
-            const url = `http://localhost:5000/groups/${selectedGroup.id}`;
+            const url = BASE + `groups/${selectedGroup.id}`;
             let response = await fetch(url, {
                 method : "POST",
                 credentials : 'include',

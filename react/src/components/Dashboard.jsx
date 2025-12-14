@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, CardBody, CardFooter, CardHeader, Col, Container, Row, Table } from "reactstrap";
+import { BASE } from '../App';
 
 
 export default function Dashboard({ taskSetter, viewSetter }) {
@@ -21,7 +22,7 @@ export default function Dashboard({ taskSetter, viewSetter }) {
     const [seeMore, setSeeMore] = useState(false);
 
     async function getData() {
-        const base = "http://localhost:5000/";
+        const base = BASE + "";
         const urls = [base+"tasklists",base+"tasks/bylist/",base+"users/stats"];
         var response = [null, null, null];
 

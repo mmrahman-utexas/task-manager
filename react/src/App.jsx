@@ -8,19 +8,21 @@ import CreateTag from './components/CreateTag';
 import NavigationBanner from './components/NavigationBanner';
 import AdminPage from './components/AdminPage';
 import 'bootstrap/dist/css/bootstrap.min.css';
-import { Alert, Button, Col, Container, Form, FormGroup, Input, Label, Modal, ModalBody, ModalFooter, ModalHeader, Row } from 'reactstrap';
+import { Alert, Button, Col, Container, Form, FormGroup, Input, Modal, ModalBody, ModalFooter, ModalHeader, Row } from 'reactstrap';
 import GroupsPage from './components/GroupsPage';
 import StatsPage from './components/StatsPage';
 import Dashboard from './components/Dashboard';
+import config from './assets/config.json' with { type:"json" };
+
+export const BASE = `http://${config.address.host}:${config.address.port}/`
 
 
-
-async function login(event, setter, viewSetter, adminSetter) {
+async function login(event, setter, viewSetter, adminSetter, userSetter) {
   // User input field values
   let username = event.target.elements.username.value.trim();
   let password = event.target.elements.password.value.trim();
   // Request url
-  const url = `http://localhost:5000/users/login?username=${username}&password=${password}`;
+  const url = BASE + `users/login?username=${username}&password=${password}`;
   try {
     // The GET request
     let response = await fetch(url, { credentials : 'include' });
@@ -31,10 +33,11 @@ async function login(event, setter, viewSetter, adminSetter) {
       // Clear the fields if successful
       event.target.reset();
       setter("Login successful!");
+      userSetter(username);
       viewSetter("dashboard");
       
       // Checking for admin status
-      let admin_url = "http://localhost:5000/users/admin"
+      let admin_url = BASE + "users/admin"
       let admin_response = await fetch(admin_url, { credentials : 'include' });
       if (!admin_response.ok) {
         adminSetter(false);
@@ -52,9 +55,9 @@ async function login(event, setter, viewSetter, adminSetter) {
   }
 }
 
-async function logoff(setter) {
+async function logoff(setter, userSetter) {
   // Request url
-  const url = "http://localhost:5000/users/logoff";
+  const url = BASE + "users/logoff";
   try {
     // The PUT request
     let response = await fetch(url, {
@@ -66,6 +69,7 @@ async function logoff(setter) {
     }
     // Clear the fields if successful
     setter("Log off successful!");
+    userSetter(null);
   } catch (error) {
     console.error(error.message);
     setter(error.message);
@@ -83,7 +87,7 @@ function App() {
 
   async function createAccount(event) {
     // Request url
-    const url = "http://localhost:5000/users";
+    const url = BASE + "users";
     // User input field values
     let username = event.target.elements.username.value;
     let email    = event.target.elements.email.value;
@@ -128,14 +132,14 @@ function App() {
       }
       // Clear the fields if successful
       setAccountError("Account creation successful!");
-      await login(event,setLoginError, setCurrentView, setIsAdmin);
+      await login(event,setLoginError, setCurrentView, setIsAdmin, setUser);
       setUser(username);
       event.target.reset();
       setCreatingAccount(false);
 
       // Creates a new task list on account creation
       try {
-        const url = "http://localhost:5000/tasklists"
+        const url = BASE + "tasklists"
         const list_response = await fetch(url, {
           credentials : 'include',
           headers : {"Content-Type":"application/json"},
@@ -160,7 +164,7 @@ function App() {
 
   let checkAdmin = async () => {
     try {
-      const url = "http://localhost:5000/users/admin";
+      const url = BASE + "users/admin";
       let response = await fetch(url, { credentials : 'include' });
       if (response.ok) {
         setIsAdmin(true);
@@ -179,7 +183,7 @@ function App() {
       case "tasks":
         return (
           <>
-            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError)}/>
+            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError, setUser)} user={user}/>
             <TaskManager 
               onNavigateToAddTask={() => setCurrentView("addTask")} 
               onNavigateToTaskDetail={(taskId) => {
@@ -195,28 +199,28 @@ function App() {
       case "addTask":
         return (
           <>
-            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError)}/>
+            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError, setUser)} user={user}/>
             <AddTask onNavigateBack={() => setCurrentView("tasks")} />
           </>
         );
       case "createList":
         return (
           <>
-            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError)}/>
+            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError, setUser)} user={user}/>
             <CreateTaskList onNavigateBack={() => setCurrentView("tasks")} />
           </>
         );
       case "createTag":
         return (
           <>
-            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError)}/>
+            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError, setUser)} user={user}/>
             <CreateTag onNavigateBack={() => setCurrentView("tasks")} />
           </>
         );
       case "taskDetail":
         return (
           <>
-            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError)}/>
+            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError, setUser)} user={user}/>
             <TaskDetail 
               taskId={selectedTaskId}
               onNavigateBack={() => setCurrentView("tasks")} 
@@ -226,15 +230,15 @@ function App() {
       case "admin":
         return (
           <>
-            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError)}/>
-            <AdminPage/>
+            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError, setUser)} user={user}/>
+            <AdminPage createAccount={createAccount}/>
           </>
         );
 
       case "groups":
         return (
           <>
-            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError)}/>
+            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError, setUser)} user={user}/>
             <GroupsPage/>
           </>
         );
@@ -242,7 +246,7 @@ function App() {
       case "stats":
         return (
           <>
-            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError)}/>
+            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError, setUser)} user={user}/>
             <StatsPage/>
           </>
         );
@@ -250,7 +254,7 @@ function App() {
       case "account":
         return (
           <>
-            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError)}/>
+            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError, setUser)} user={user}/>
             <h1>Login</h1>
             <Modal isOpen={creatingAccount}>
               <ModalHeader>Create Account</ModalHeader>
@@ -274,7 +278,7 @@ function App() {
               <Row>
                 <Col>
                   <Alert id="login error" isOpen={loginError != ""} color={loginError.includes("success") ? "success" : "warning"}>{loginError}</Alert>
-                  <Form onSubmit={(e) => {e.preventDefault(); login(e,setLoginError,setCurrentView,setIsAdmin);}}>
+                  <Form onSubmit={(e) => {e.preventDefault(); login(e,setLoginError,setCurrentView,setIsAdmin,setUser);}}>
                     <FormGroup><Input type="text" name="username" placeholder="Username"></Input></FormGroup>
                     <FormGroup><Input type="password" name="password" placeholder="Password"></Input></FormGroup>
                     <FormGroup><Button type="submit">Login</Button></FormGroup>
@@ -288,7 +292,7 @@ function App() {
       case "dashboard":
       default:
         return (<>
-            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError)}/>
+            <NavigationBanner viewSetter={setCurrentView} isAdmin={isAdmin} onLogoff={() => logoff(setLoginError, setUser)} user={user}/>
             <Dashboard taskSetter={setSelectedTaskId} viewSetter={setCurrentView}/>
         </>);
     }

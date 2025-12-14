@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import '../styles/TaskManager.css';
+import { BASE } from '../App';
 
 function AddTask({ onNavigateBack }) {
   const [lists, setLists] = useState([]);
@@ -22,7 +23,7 @@ function AddTask({ onNavigateBack }) {
 
   async function loadLists() {
     try {
-      const response = await fetch('http://localhost:5000/tasklists', {
+      const response = await fetch(BASE + 'tasklists', {
         credentials: 'include'
       });
       if (!response.ok) {
@@ -71,7 +72,7 @@ function AddTask({ onNavigateBack }) {
     };
 
     try {
-      const response = await fetch('http://localhost:5000/tasks', {
+      const response = await fetch(BASE + 'tasks', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',

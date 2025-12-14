@@ -71,3 +71,26 @@ def create_tag(tag_data: TagCreate, session: str = Cookie()):
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.delete("/{tag_id}")
+def delete_tag(tag_id: int, session: str = Cookie()):
+    """Delete a tag and remove it from all tasks"""
+    try:
+        user = task.get_user_from_session(session)
+        if user is None:
+            raise invalid
+        
+        # Check if tag exists
+        existing_tag = task.get_tag(tag_id)
+        if existing_tag is None:
+            raise HTTPException(status_code=404, detail="Tag not found")
+        
+        # Delete the tag (this also removes it from all tasks)
+        task.delete_tag(tag_id)
+        
+        return {"id": tag_id, "status": "deleted"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))

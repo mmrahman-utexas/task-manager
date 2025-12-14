@@ -13,6 +13,7 @@ import GroupsPage from './components/GroupsPage';
 import StatsPage from './components/StatsPage';
 import Dashboard from './components/Dashboard';
 import config from './assets/config.json' with { type:"json" };
+import ManageTags from './components/ManageTags';
 
 // Address of the API
 export const BASE = `http://${config.address.host}:${config.address.port}/`
@@ -196,8 +197,17 @@ function App() {
               }}
               onNavigateToCreateList={() => setCurrentView("createList")}
               onNavigateToCreateTag={() => setCurrentView("createTag")}
+              onNavigateToManageTags={() => setCurrentView("manageTags")}
               viewSetter={setCurrentView} 
             />
+          </>
+        );
+      
+      case "manageTags":
+        return (
+          <>
+            <NavigationBanner viewSetter={setCurrentView} role={role} onLogoff={() => logoff(setLoginError, setUser, setRole)} user={user}/>
+            <ManageTags onNavigateBack={() => setCurrentView("tasks")} />
           </>
         );
       case "addTask":

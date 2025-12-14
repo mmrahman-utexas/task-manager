@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import '../styles/TaskManager.css';
 import { BASE } from '../App';
 
-function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, onNavigateToCreateList, onNavigateToCreateTag, viewSetter }) {
+function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, onNavigateToCreateList, onNavigateToCreateTag, onNavigateToManageTags, viewSetter }) {
   const [tasks, setTasks] = useState([]);
   const [filteredTasks, setFilteredTasks] = useState([]);
   const [taskLists, setTaskLists] = useState({});
@@ -228,9 +228,9 @@ function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, onNavigateTo
         <button onClick={onNavigateToCreateTag} className="primary-btn">
           Create Tag
         </button>
-        {/* <button onClick={() => viewSetter("users")} className="primary-btn">
-          Account Page
-        </button> */}
+        <button onClick={onNavigateToManageTags} className="primary-btn">
+          Manage Tags
+        </button>
       </div>
 
       <h2>Your Tasks</h2>

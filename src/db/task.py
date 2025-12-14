@@ -685,9 +685,19 @@ def update_tag(tag_id : int,
 
 
 def delete_tag(tag_id : int) -> None:
-    """Delete a tag"""
-    sql = 'DELETE FROM tags WHERE id = %(tag_id)s'
-    exec_commit(sql,{'tag_id' : tag_id})
+    """
+    Delete a tag and remove it from all tasks
+    
+    Args:
+        tag_id (int): the tag id to delete
+    """
+    # First delete all tagging relationships
+    sql_tagging = 'DELETE FROM tagging WHERE tag_id = %(tag_id)s'
+    exec_commit(sql_tagging, {'tag_id': tag_id})
+    
+    # Then delete the tag itself
+    sql_tag = 'DELETE FROM tags WHERE id = %(tag_id)s'
+    exec_commit(sql_tag, {'tag_id': tag_id})
 
 ###########################################################################
 #endregion

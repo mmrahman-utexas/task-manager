@@ -32,10 +32,24 @@ def rebuild_tables():
     conn.commit()
     conn.close()
     
-    # Seed with a default user and list for testing
-    # create_user('admin', ph.hash('admin123'), email='admin@example.com', role='admin')
-    # create_tasklist(created_by='admin', name='Default List')
-    # create_group('SWEN-610')
+
+def build_tables():
+    """Build the DB tables if needed"""
+    tables = ('groups','lists','profiles','rosters','stats','tags',
+              'tasks','tagging','users','sessions')
+    exists_sql = \
+        'SELECT COUNT(*) \n'\
+        'FROM information_schema.tables \n'\
+        'WHERE table_schema = \'public\' \n'\
+        'AND table_name IN %(tables)s'
+    count, = exec_get_one(exists_sql, {"tables" : tables})
+    if count < len(tables):
+        print("Tables are missing, rebuilding database...")
+        rebuild_tables()
+        return True
+    else:
+        print("Tables are loaded")
+        return False    
 
 
 def populate_sample_tables():
@@ -157,6 +171,24 @@ def is_admin(username : str) -> bool:
         'SELECT COUNT(*) FROM users '\
         'WHERE username = %(username)s '\
         'AND role = \'admin\''
+    count, = exec_get_one(sql,{'username' : username})
+    return count > 0
+
+
+def is_mod(username : str) -> bool:
+    """
+    Returns whether the current user is a moderator (or admin)
+
+    Args:
+        username (str): the username
+
+    Returns:
+        bool: whether the current user is a moderator (or admin)
+    """
+    sql = \
+        'SELECT COUNT(*) FROM users '\
+        'WHERE username = %(username)s '\
+        'AND (role = \'admin\' OR role = \'moderator\')'
     count, = exec_get_one(sql,{'username' : username})
     return count > 0
 
@@ -653,9 +685,19 @@ def update_tag(tag_id : int,
 
 
 def delete_tag(tag_id : int) -> None:
-    """Delete a tag"""
-    sql = 'DELETE FROM tags WHERE id = %(tag_id)s'
-    exec_commit(sql,{'tag_id' : tag_id})
+    """
+    Delete a tag and remove it from all tasks
+    
+    Args:
+        tag_id (int): the tag id to delete
+    """
+    # First delete all tagging relationships
+    sql_tagging = 'DELETE FROM tagging WHERE tag_id = %(tag_id)s'
+    exec_commit(sql_tagging, {'tag_id': tag_id})
+    
+    # Then delete the tag itself
+    sql_tag = 'DELETE FROM tags WHERE id = %(tag_id)s'
+    exec_commit(sql_tag, {'tag_id': tag_id})
 
 ###########################################################################
 #endregion
@@ -994,7 +1036,7 @@ def get_all_visible_groups(username : str) -> list:
     """
     groupid_sql = ''
     # Allow admins to view all groups while restricting non-admins
-    if not is_admin(username):
+    if not is_mod(username):
         groupid_sql = 'SELECT group_id FROM rosters WHERE username = %(username)s'
     else:
         groupid_sql = 'SELECT id FROM groups'
@@ -1084,7 +1126,7 @@ def get_stats(user : str) -> dict:
 
     Returns:
         dict: {member_since, member_days, tasks_completed, lists_owned, 
-               groups_maintained, groups_joined}
+               groups_maintained, groups_joined, incomplete_tasks, overdue_tasks}
     """
     member_since : datetime.date = None
     member_days : int = 0
@@ -1092,14 +1134,21 @@ def get_stats(user : str) -> dict:
     lists_owned : int = 0
     groups_maintained : int = 0
     groups_joined : int = 0
+    incomplete_tasks : int = 0
+    overdue_tasks : int = 0
 
     member_since, = exec_get_one('SELECT created_at FROM users WHERE username = %(user)s', {"user":user})
     member_days = (datetime.date.today() - member_since).days
     
+    now = datetime.datetime.now();
     tasks = get_all_visible_tasks(user)
     for task in tasks:
         if task[4] == 'complete':
             tasks_completed += 1
+        else:
+            incomplete_tasks += 1
+            if (task[9] < now):
+                overdue_tasks += 1
     
     lists_owned, = exec_get_one('SELECT COUNT(*) FROM lists WHERE created_by = %(user)s', {"user" : user})
 
@@ -1109,6 +1158,8 @@ def get_stats(user : str) -> dict:
             groups_maintained += 1
         groups_joined += 1
 
+    
+
 
     return {
         "member_since" : member_since,
@@ -1116,7 +1167,9 @@ def get_stats(user : str) -> dict:
         "tasks_completed" : tasks_completed, 
         "lists_owned" : lists_owned, 
         "groups_maintained" : groups_maintained, 
-        "groups_joined" : groups_joined
+        "groups_joined" : groups_joined,
+        "incomplete_tasks" : incomplete_tasks,
+        "overdue_tasks" : overdue_tasks
     }
 
 ###########################################################################
@@ -1210,7 +1263,107 @@ def my_join(*args) -> list:
         result.append(tuple(merged))
 
     return result
+def get_users_assignable_by(username: str) -> list:
+    """
+    Get all users that the given user can assign tasks to.
+    
+    - Admins can assign to anyone
+    - Group managers can assign to members of their groups
+    - Regular users can only assign to themselves
+    
+    Args:
+        username (str): the username checking permissions
+        
+    Returns:
+        list: [(username, email), ...] of assignable users
+    """
+    # Check if admin
+    if is_admin(username):
+        sql = 'SELECT username, email FROM users ORDER BY username'
+        return exec_get_all(sql)
+    
+    # Get groups where user is a manager, plus the user themselves
+    sql = '''
+        SELECT DISTINCT u.username, u.email
+        FROM users u
+        WHERE u.username = %(username)s
+        OR u.username IN (
+            SELECT r.username
+            FROM rosters r
+            WHERE r.group_id IN (
+                SELECT group_id
+                FROM rosters
+                WHERE username = %(username)s
+                AND is_manager = TRUE
+            )
+        )
+        ORDER BY u.username
+    '''
+    return exec_get_all(sql, {'username': username})
 
-###########################################################################
-#endregion
-###########################################################################
+
+def can_assign_to(assigner: str, assignee: str) -> bool:
+    """
+    Check if assigner can assign tasks to assignee
+    
+    Args:
+        assigner (str): username of person assigning
+        assignee (str): username of person being assigned to
+        
+    Returns:
+        bool: True if assigner can assign to assignee
+    """
+    # Admin can assign to anyone
+    if is_admin(assigner):
+        return True
+    
+    # Can always assign to self
+    if assigner == assignee:
+        return True
+    
+    # Check if assigner is a manager of any group that assignee is in
+    sql = '''
+        SELECT COUNT(*) FROM rosters r1
+        JOIN rosters r2 ON r1.group_id = r2.group_id
+        WHERE r1.username = %(assigner)s
+        AND r1.is_manager = TRUE
+        AND r2.username = %(assignee)s
+    '''
+    count, = exec_get_one(sql, {'assigner': assigner, 'assignee': assignee})
+    return count > 0
+
+
+def can_manage_task(username: str, task_id: int) -> bool:
+    """
+    Check if user can manage (edit/assign) a task
+    
+    Args:
+        username (str): the username
+        task_id (int): the task id
+        
+    Returns:
+        bool: True if user can manage the task
+    """
+    # Admin can manage all tasks
+    if is_admin(username):
+        return True
+    
+    # Get task details
+    task = get_task(task_id)
+    if not task:
+        return False
+    
+    # Task creator can manage their own tasks
+    if task[6] == username:  # created_by field (index 6)
+        return True
+    
+    # Check if user is manager of group that owns the task's list
+    sql = '''
+        SELECT COUNT(*) FROM lists l
+        JOIN rosters r ON l.group_id = r.group_id
+        WHERE l.id = %(list_id)s
+        AND r.username = %(username)s
+        AND r.is_manager = TRUE
+    '''
+    count, = exec_get_one(sql, {'list_id': task[3], 'username': username})
+    return count > 0

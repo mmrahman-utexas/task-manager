@@ -3,13 +3,15 @@ import { Button, Col, Container, Nav, Navbar, NavbarBrand, NavItem, Row } from '
 import '../styles/TaskManager.css';
 
 
-export default function NavigationBanner({ isAdmin, viewSetter, onLogoff }) {
+export default function NavigationBanner({ role, viewSetter, onLogoff, user }) {
 
-    return (
+    return (user != null &&
         <>
             <Navbar id="navigation" color="light" fixed="top">
-                <NavbarBrand href="http://localhost:5173/">Task Master</NavbarBrand>
-                { isAdmin &&
+                <Button onClick={() => viewSetter("dashboard")} color="">
+                    <NavbarBrand>TaskMaster</NavbarBrand>
+                </Button>
+                { (role === 'admin' || role === 'moderator') &&
                 <Nav>
                 <Button onClick={() => viewSetter("admin")} color="">
                     Admin
@@ -36,6 +38,8 @@ export default function NavigationBanner({ isAdmin, viewSetter, onLogoff }) {
                 </Button>
                 </Nav>
             </Navbar>
+
+            <br/><br/> {/* Helps with the spacing */}
         </>
     );
 }

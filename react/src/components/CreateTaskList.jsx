@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import '../styles/TaskManager.css';
+import { BASE } from '../App';
 
-function CreateTaskList({ onNavigateBack }) {
+function CreateTaskList({ onNavigateBack, user }) {
   const [message, setMessage] = useState({ text: '', type: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [taskLists, setTaskLists] = useState([]);
@@ -9,7 +10,6 @@ function CreateTaskList({ onNavigateBack }) {
   const [loading, setLoading] = useState(true);
   const [formData, setFormData] = useState({
     name: '',
-    created_by: '',
     group_id: ''
   });
 
@@ -20,7 +20,7 @@ function CreateTaskList({ onNavigateBack }) {
 
   async function loadTaskLists() {
     try {
-      const response = await fetch('http://localhost:5000/tasklists', {
+      const response = await fetch(BASE + 'tasklists', {
         credentials: 'include'
       });
       
@@ -39,7 +39,7 @@ function CreateTaskList({ onNavigateBack }) {
 
   async function loadGroups() {
     try {
-      const url = "http://localhost:5000/groups";
+      const url = BASE + "groups";
       const response = await fetch(url, {credentials : 'include'});
       const groups_json = await response.json();
       const groups = [];
@@ -48,7 +48,7 @@ function CreateTaskList({ onNavigateBack }) {
       }
       setGroups(groups);
     } catch (error) {
-      console.log(error)
+      console.error(error)
     }
   }
 
@@ -68,12 +68,12 @@ function CreateTaskList({ onNavigateBack }) {
 
     const submitData = {
       name: formData.name.trim(),
-      created_by: formData.created_by.trim(),
+      created_by: user,
       group_id: formData.group_id ? parseInt(formData.group_id, 10) : null
     };
 
     try {
-      const response = await fetch('http://localhost:5000/tasklists', {
+      const response = await fetch(BASE + 'tasklists', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -88,7 +88,6 @@ function CreateTaskList({ onNavigateBack }) {
         setMessage({ text: `Task list created successfully! ID: ${result.id}`, type: 'success' });
         setFormData({
           name: '',
-          created_by: '',
           group_id: ''
         });
         await loadTaskLists();
@@ -141,19 +140,6 @@ function CreateTaskList({ onNavigateBack }) {
             value={formData.name}
             onChange={handleInputChange}
             placeholder="Enter task list name"
-            required 
-          />
-        </div>
-        
-        <div className="form-group">
-          <label htmlFor="created_by">Created By *</label>
-          <input 
-            type="text" 
-            id="created_by" 
-            name="created_by"
-            value={formData.created_by}
-            onChange={handleInputChange}
-            placeholder="Enter your username"
             required 
           />
         </div>

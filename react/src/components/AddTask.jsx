@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import '../styles/TaskManager.css';
+import { BASE } from '../App';
 
-function AddTask({ onNavigateBack }) {
+function AddTask({ onNavigateBack, user }) {
   const [lists, setLists] = useState([]);
+  const [assignableUsers, setAssignableUsers] = useState([]);
   const [message, setMessage] = useState({ text: '', type: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
@@ -18,11 +20,12 @@ function AddTask({ onNavigateBack }) {
 
   useEffect(() => {
     loadLists();
+    loadAssignableUsers();
   }, []);
 
   async function loadLists() {
     try {
-      const response = await fetch('http://localhost:5000/tasklists', {
+      const response = await fetch(BASE + 'tasklists', {
         credentials: 'include'
       });
       if (!response.ok) {
@@ -37,6 +40,23 @@ function AddTask({ onNavigateBack }) {
       }
     } catch (error) {
       setMessage({ text: 'Failed to load task lists: ' + error.message, type: 'error' });
+    }
+  }
+
+  async function loadAssignableUsers() {
+    try {
+      const response = await fetch(BASE + 'tasks/assignable-users', {
+        credentials: 'include'
+      });
+      if (!response.ok) {
+        throw new Error('Failed to fetch assignable users');
+      }
+      
+      const usersData = await response.json();
+      setAssignableUsers(usersData);
+    } catch (error) {
+      console.error('Failed to load assignable users:', error);
+      setMessage({ text: 'Failed to load assignable users: ' + error.message, type: 'error' });
     }
   }
 
@@ -63,7 +83,7 @@ function AddTask({ onNavigateBack }) {
       title: formData.title.trim(),
       description: formData.description.trim() || null,
       list_id: parseInt(formData.list_id, 10),
-      created_by: formData.created_by.trim(),
+      created_by: user,
       assigned_to: formData.assigned_to.trim() || null,
       priority: formData.priority || null,
       status: formData.status || null,
@@ -71,7 +91,7 @@ function AddTask({ onNavigateBack }) {
     };
 
     try {
-      const response = await fetch('http://localhost:5000/tasks', {
+      const response = await fetch(BASE + 'tasks', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -87,7 +107,6 @@ function AddTask({ onNavigateBack }) {
           title: '',
           description: '',
           list_id: '',
-          created_by: '',
           assigned_to: '',
           priority: '',
           status: '',
@@ -175,26 +194,23 @@ function AddTask({ onNavigateBack }) {
         </div>
         
         <div className="form-group">
-          <label htmlFor="created_by">Created By *</label>
-          <input 
-            type="text" 
-            id="created_by" 
-            name="created_by"
-            value={formData.created_by}
-            onChange={handleInputChange}
-            required 
-          />
-        </div>
-        
-        <div className="form-group">
           <label htmlFor="assigned_to">Assigned To</label>
-          <input 
-            type="text" 
-            id="assigned_to" 
+          <select
+            id="assigned_to"
             name="assigned_to"
             value={formData.assigned_to}
             onChange={handleInputChange}
-          />
+          >
+            <option value="">Unassigned</option>
+            {assignableUsers.map(user => (
+              <option key={user.username} value={user.username}>
+                {user.username} ({user.email})
+              </option>
+            ))}
+          </select>
+          <small style={{ color: '#666', display: 'block', marginTop: '5px' }}>
+            You can only assign to yourself or members of groups you manage
+          </small>
         </div>
         
         <div className="form-group">

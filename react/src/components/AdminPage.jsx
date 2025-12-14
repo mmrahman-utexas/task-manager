@@ -1,20 +1,18 @@
 import { useEffect, useState } from "react";
-import { Badge, Button, ButtonGroup, Container, Modal, ModalBody, ModalHeader, Table, Input, Form, FormGroup, Label, ModalFooter } from "reactstrap";
-import { IoIosRefresh } from "react-icons/io";
-
-
-const BASE = "http://localhost:5000/";
+import { Badge, Button, ButtonGroup, Container, Modal, ModalBody, ModalHeader, Table, Input, Form, FormGroup, Label, ModalFooter, Alert } from "reactstrap";
+import { BASE } from '../App';
 
 var DEFAULT_SUSPEND_DATE = new Date()
 DEFAULT_SUSPEND_DATE.setDate((new Date()).getDate() + 7);
 DEFAULT_SUSPEND_DATE = DEFAULT_SUSPEND_DATE.toISOString().substring(0,10);
 
-export default function AdminPage() {
+export default function AdminPage({ user, role }) {
     const [users, setUsers] = useState([]);
-    // Can be "Susupending", "Banning", "Promoting", or "None" (or anything else)
+    // Can be "Susupending", "Banning", "Promoting", "Admin", or "None" (or anything else)
     const [adminAction, setAdminAction] = useState("None");
     const [selectedUser, setSelectedUser] = useState(null);
     const [suspendDate, setSuspendDate] = useState(DEFAULT_SUSPEND_DATE);
+    const [adminError, setAdminError] = useState("");
 
     async function handleSuspend() {
         const url = BASE + `users/suspend/${selectedUser.username}?until=${suspendDate}&unsuspend=${selectedUser.suspended}`
@@ -45,13 +43,46 @@ export default function AdminPage() {
             }
             getUsers();
         } catch (error) {
-            console.log(error.message);
+            console.error(error.message);
         }
     }
 
+    async function handleNewAdmin(event, onSuccess) {
+        console.log(event);
+        const username = event.target.elements.username.value.trim();
+        const password = event.target.elements.password.value.trim();
+        const url = BASE + `users/promote/${username}`;
+        const newRole = 'admin';
+
+        try {
+            // Verify password
+            const loginUrl = BASE + `users/login?username=${user}&password=${password}`
+            const loginResponse = await fetch(loginUrl);
+            if (!loginResponse.ok) {
+                throw new Error("Incorrect password.");
+            }
+
+            const response = await fetch(url, {
+                credentials : 'include',
+                body : JSON.stringify({"role" : newRole}),
+                headers : {"Content-Type" : "application/json"},
+                method : 'PUT'
+            });
+            if (!response.ok) {
+                let errorData = await response.json();
+                throw new Error(`${errorData.detail}`);
+            }
+            getUsers();
+            onSuccess();
+            setAdminError("");
+        } catch (error) {
+            setAdminError(error.message);
+            console.error(error.message);
+        }
+    }
 
     async function getUsers() {
-        const url = "http://localhost:5000/users";
+        const url = BASE + "users";
         try {
             let response = await fetch(url, { credentials : 'include' });
             if (!response.ok) {
@@ -105,11 +136,33 @@ export default function AdminPage() {
                     <Button type="submit" onClick={(e) => {e.preventDefault(); setAdminAction("None");}}>Cancel</Button>
                     <Button color={selectedUser.role == 'user' ? "success" : "warning"}type="submit" onClick={(e) => {e.preventDefault(); handlePromote(); setAdminAction("None");}}>{selectedUser.role == 'user' ? "Promote" : "Demote"}</Button>
                 </ModalFooter>
+            </Modal>}
+            
+            {/* Promoting to Admin Modal */}
+            <Modal isOpen={adminAction == "Admin"}>
+                <ModalHeader>Promote a user to Admin?</ModalHeader>
+                <ModalBody>
+                <Alert color="danger"><h4>This action cannot be undone.</h4></Alert>
+                <Alert id="account error" isOpen={adminError != ""} color="warning">{adminError}</Alert>
+
+                <Form id="adminform" onSubmit={(e) => {e.preventDefault(); handleNewAdmin(e, () => setAdminAction("None"));}}>
+                    <FormGroup>
+                        <Label for="username">User to Promote</Label>
+                        <Input type="text" onInput={(e) => setSuspendDate(e.target.value)} id ="username" name="username" placeholder="username"></Input>
+                        <Label for="password">Enter your password:</Label>
+                        <Input type="password" onInput={(e) => setSuspendDate(e.target.value)} id ="password" name="password" placeholder="password"></Input>
+                    </FormGroup>
+                </Form>
+                </ModalBody>
+                <ModalFooter>
+                    <Button type="submit" onClick={(e) => {e.preventDefault(); setAdminAction("None");}}>Cancel</Button>
+                    <Button color="success" type="submit" form="adminform">Promote to Admin</Button>
+                </ModalFooter>
             </Modal>
-            }
             <Container>
                 <h1>Admin</h1>
-                <Button id="refresh" onClick={() => getUsers()}><IoIosRefresh /></Button>
+                <Button id="refresh" onClick={() => getUsers()}>{"\u27F3"}</Button>
+                <Button style={{"float":"right"}} onClick={() => setAdminAction("Admin")} color="success">Promote Admin</Button>
                 <Table hover striped>
                     <thead>
                         <tr>
@@ -120,7 +173,7 @@ export default function AdminPage() {
                             <th>Suspended?</th>
                             <th>Suspended Until</th>
                             <th>Banned?</th>
-                            <th>Admin</th>
+                            {role === 'admin' && <th>Admin</th>}
                         </tr>
                     </thead>
                     <tbody>
@@ -133,7 +186,7 @@ export default function AdminPage() {
                             <td><Badge color={user.suspended ? "warning" : "secondary"}>{(user.suspended ? "Yes" : "No")}</Badge></td>
                             <td>{user.suspend_expire ? user.suspend_expire : "–––"}</td>
                             <td><Badge color={user.banned ? "danger" : "secondary"}>{user.banned ? "Yes" : "No"}</Badge></td>
-                            <td>
+                            {role === 'admin' && <td>
                                 <ButtonGroup>
                                     {user.role != 'admin' && 
                                     <>
@@ -152,7 +205,7 @@ export default function AdminPage() {
                                     </>
                                 }
                                 </ButtonGroup>
-                            </td>
+                            </td>}
                         </tr>
                         )}
                     </tbody>

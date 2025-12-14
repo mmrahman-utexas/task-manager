@@ -1,7 +1,5 @@
 from fastapi import FastAPI, HTTPException
-from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import RedirectResponse
 from src.db import swen610_db_utils as db_utils
 from src.db import task
 from contextlib import asynccontextmanager
@@ -15,8 +13,15 @@ from src.api.groups import router as groups_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    task.rebuild_tables()   # seed before serving
-    task.populate_sample_tables() 
+    rebuild = True # Switch to decide whether tables are rebuilt on server startup
+                   # True = tables are rebuilt and data is wiped
+                   # False = tables are only rebuilt if necessary, otherwise data persists
+    if rebuild:
+        task.rebuild_tables()   # seed before serving
+        task.populate_sample_tables() # Uncomment to populate the database with sample data
+    else:
+        if task.build_tables():
+            task.populate_sample_tables()
     yield                       # app runs
 
 app = FastAPI(lifespan=lifespan)

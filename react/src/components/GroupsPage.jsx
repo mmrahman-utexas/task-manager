@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { Badge, Button, ButtonGroup, Container, Modal, ModalBody, ModalHeader, Table, Input, Form, FormGroup, Label, ModalFooter, List } from "reactstrap";
-import { IoIosRefresh } from "react-icons/io";
+import { Button, ButtonGroup, Container, Modal, ModalBody, ModalHeader, Table, Input, Form, FormGroup, Label, ModalFooter, List } from "reactstrap";
+import { BASE } from '../App';
 
 export default function GroupsPage() {
     const [groups, setGroups] = useState([]);
     const [selectedGroup, setSelectedGroup] = useState(null);
-    // Can be "Checking," "Adding," "Deleting," or "None" (or anything else)
+    // Can be "Checking," "Adding," "Deleting," "Leaving", or "None" (or anything else)
     const [groupAction, setGroupAction] = useState("None");
     const [managerMask, setManagerMask] = useState([]);
     const [creating, setCreating] = useState(false);
@@ -13,7 +13,7 @@ export default function GroupsPage() {
 
 
     async function getGroups() {
-        const url = "http://localhost:5000/groups";
+        const url = BASE + "groups";
         try {
             let response = await fetch(url, { credentials : 'include' });
             if (!response.ok) {
@@ -22,16 +22,15 @@ export default function GroupsPage() {
 
             var result = await response.json();
             setGroups(result);
-            console.log(result);
         } catch (error) {
             console.error(error.message);
         }
     }
 
-    // Copied from AddTask.jsx
+    // Repurposed from AddTask.jsx
     async function loadLists() {
         try {
-            const response = await fetch('http://localhost:5000/tasklists', {
+            const response = await fetch(BASE + 'tasklists', {
                 credentials: 'include'
             });
             if (!response.ok) {
@@ -55,7 +54,7 @@ export default function GroupsPage() {
     async function updateManagerMask() {
         const newManagerMask = new Array(groups.length).fill(false);
         for (var i = 0; i < groups.length; i++) {
-        const url = `http://localhost:5000/groups/${groups[i]["id"]}`;
+        const url = BASE + `groups/${groups[i]["id"]}`;
             try {
                 let response = await fetch(url, { credentials : 'include' });
                 if (!response.ok) {
@@ -88,7 +87,7 @@ export default function GroupsPage() {
         } catch {} // If there are no lists then the above code will throw an error
 
         try {
-            const create_url = "http://localhost:5000/groups"
+            const create_url = BASE + "groups"
             let create_response = await fetch(create_url, {credentials : 'include', method : 'POST', headers : {"Content-Type" : "application/json"},
                 body : JSON.stringify({ 
                     "name" : name,
@@ -100,7 +99,7 @@ export default function GroupsPage() {
             }
 
             if (lists.length != 0) {
-                const list_url = `http://localhost:5000/groups/${new_group["id"]}`;
+                const list_url = BASE + `groups/${new_group["id"]}`;
                 let list_response = await fetch(list_url, { credentials : 'include', method : 'PUT', headers : { "Content-Type" : "application/json"}, 
                     body : JSON.stringify({
                         "list" : lists
@@ -121,16 +120,28 @@ export default function GroupsPage() {
 
     async function deleteGroup(group) {
         try {
-            const url = `http://localhost:5000/groups/${group.id}`;
+            const url = BASE + `groups/${group.id}`;
             let response = await fetch(url, {
                 method : "DELETE",
                 credentials : 'include'
             });
             getGroups();
         } catch (error) {
-            console.log(error.message);
+            console.error(error.message);
         }
+    }
 
+    async function leaveGroup(group) {
+        try {
+            const url = BASE + `groups/leave/${group.id}`;
+            let response = await fetch(url, {
+                method : "DELETE",
+                credentials : 'include'
+            });
+            getGroups();
+        } catch (error) {
+            console.error(error.message);
+        }
     }
 
     async function addMembers(event) {
@@ -140,7 +151,7 @@ export default function GroupsPage() {
         members = members.filter((str) => str !== '');
 
         try {
-            const url = `http://localhost:5000/groups/${selectedGroup.id}`;
+            const url = BASE + `groups/${selectedGroup.id}`;
             let response = await fetch(url, {
                 method : "POST",
                 credentials : 'include',
@@ -151,7 +162,7 @@ export default function GroupsPage() {
             });
             getGroups();
         } catch (error) {
-            console.log(error.message);
+            console.error(error.message);
         }
 
     }
@@ -232,7 +243,7 @@ export default function GroupsPage() {
             </Modal>
             {/* Delete modal */}
             {groupAction == "Deleting" && selectedGroup != null && <>
-                <Modal isOpen={true} onClosed={() => {setSelectedGroup(null); setGroupAction("None");}}>
+                <Modal isOpen={groupAction == "Deleting"} onClosed={() => {setSelectedGroup(null); setGroupAction("None");}}>
                     <ModalHeader>Delete Group {selectedGroup.name}?</ModalHeader>
                     <ModalFooter>
                         <Button onClick={() => {setGroupAction("None"); setSelectedGroup(null);}}>Close</Button>
@@ -240,9 +251,19 @@ export default function GroupsPage() {
                     </ModalFooter>
                 </Modal>
             </>}
+            {/* Leaving modal */}
+            {groupAction == "Leaving" && selectedGroup != null && <>
+                <Modal isOpen={groupAction == "Leaving"} onClosed={() => {setSelectedGroup(null); setGroupAction("None");}}>
+                    <ModalHeader>Leave Group {selectedGroup.name}?</ModalHeader>
+                    <ModalFooter>
+                        <Button onClick={() => {setGroupAction("None"); setSelectedGroup(null);}}>Close</Button>
+                        <Button color="danger" onClick={() => {leaveGroup(selectedGroup); setGroupAction("None"); setSelectedGroup(null);}}>Leave</Button>
+                    </ModalFooter>
+                </Modal>
+            </>}
             <Container>
                 <h1>Groups</h1>
-                <Button id="refresh" onClick={() => getGroups()}><IoIosRefresh /></Button>
+                <Button id="refresh" onClick={() => getGroups()}>{"\u27F3"}</Button>
                 <Button style={{"float":"right"}} onClick={() => setCreating(true)}>Create Group</Button>
                 <Table hover striped>
                     <thead>
@@ -268,14 +289,15 @@ export default function GroupsPage() {
                             <td>
                                 <ButtonGroup>
                                     <Button onClick={() => {setSelectedGroup(group); setGroupAction("Checking")}}>Members</Button>
-                                    {managerMask[i] && 
+                                    {(managerMask[i] && 
                                     <>
                                         <Button color="success" onClick={() => {setSelectedGroup(group); setGroupAction("Adding");}}>
                                             Add Member
                                         </Button>
                                         <Button color="danger" onClick={() => {setSelectedGroup(group); setGroupAction("Deleting");}}>Delete</Button>
-                                    </>
-                                    }
+                                    </>) || <> 
+                                        <Button color="danger" onClick={() => {setSelectedGroup(group); setGroupAction("Leaving");}}>Leave</Button>
+                                    </>}
                                 </ButtonGroup>
                             </td>
                         </tr>

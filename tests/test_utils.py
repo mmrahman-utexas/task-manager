@@ -1,6 +1,7 @@
 import requests
 # The client (unittest) can only contact the server using RESTful API calls
 
+BASE = "http://localhost:5000/"
 
 # For API calls using GET.  params and header are defaulted to 'empty'
 

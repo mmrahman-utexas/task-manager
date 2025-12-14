@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import '../styles/TaskManager.css';
+import { BASE } from '../App';
 
 function TaskDetail({ taskId, onNavigateBack }) {
   const [task, setTask] = useState(null);
@@ -11,16 +12,18 @@ function TaskDetail({ taskId, onNavigateBack }) {
   const [taskLists, setTaskLists] = useState([]);
   const [availableTags, setAvailableTags] = useState([]);
   const [selectedTags, setSelectedTags] = useState([]);
+  const [assignableUsers, setAssignableUsers] = useState([]);
 
   useEffect(() => {
     loadTask();
     loadTaskLists();
     loadTags();
+    loadAssignableUsers();
   }, [taskId]);
 
   async function loadTask() {
     try {
-      const response = await fetch(`http://localhost:5000/tasks/${taskId}`, { 
+      const response = await fetch(BASE + `tasks/${taskId}`, { 
         credentials: 'include' 
       });
       
@@ -45,7 +48,7 @@ function TaskDetail({ taskId, onNavigateBack }) {
 
   async function loadTaskLists() {
     try {
-      const response = await fetch('http://localhost:5000/tasklists', {
+      const response = await fetch(BASE + 'tasklists', {
         credentials: 'include'
       });
       if (response.ok) {
@@ -59,7 +62,7 @@ function TaskDetail({ taskId, onNavigateBack }) {
 
   async function loadTags() {
     try {
-      const response = await fetch('http://localhost:5000/tags', {
+      const response = await fetch(BASE + 'tags', {
         credentials: 'include'
       });
       if (response.ok) {
@@ -68,6 +71,20 @@ function TaskDetail({ taskId, onNavigateBack }) {
       }
     } catch (err) {
       console.error('Failed to load tags:', err);
+    }
+  }
+
+  async function loadAssignableUsers() {
+    try {
+      const response = await fetch(BASE + 'tasks/assignable-users', {
+        credentials: 'include'
+      });
+      if (response.ok) {
+        const users = await response.json();
+        setAssignableUsers(users);
+      }
+    } catch (err) {
+      console.error('Failed to load assignable users:', err);
     }
   }
 
@@ -123,7 +140,7 @@ function TaskDetail({ taskId, onNavigateBack }) {
         tags: selectedTags
       };
 
-      const response = await fetch(`http://localhost:5000/tasks/${taskId}`, {
+      const response = await fetch(BASE + `tasks/${taskId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -244,13 +261,22 @@ function TaskDetail({ taskId, onNavigateBack }) {
           
           <div className="form-group">
             <label htmlFor="assigned_to">Assigned To</label>
-            <input 
-              type="text" 
-              id="assigned_to" 
+            <select
+              id="assigned_to"
               name="assigned_to"
               value={editData.assigned_to || ''}
               onChange={handleInputChange}
-            />
+            >
+              <option value="">Unassigned</option>
+              {assignableUsers.map(user => (
+                <option key={user.username} value={user.username}>
+                  {user.username} ({user.email})
+                </option>
+              ))}
+            </select>
+            <small style={{ color: '#666', display: 'block', marginTop: '5px' }}>
+              You can only assign to yourself or members of groups you manage
+            </small>
           </div>
           
           <div className="form-group">

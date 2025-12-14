@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import '../styles/TaskManager.css';
+import { BASE } from '../App';
 
-function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, onNavigateToCreateList, onNavigateToCreateTag, viewSetter }) {
+function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, onNavigateToCreateList, onNavigateToCreateTag, onNavigateToManageTags, viewSetter }) {
   const [tasks, setTasks] = useState([]);
   const [filteredTasks, setFilteredTasks] = useState([]);
   const [taskLists, setTaskLists] = useState({});
@@ -33,21 +34,21 @@ function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, onNavigateTo
   async function loadData() {
     try {
       // Load tasks
-      const tasksResponse = await fetch('http://localhost:5000/tasks', { credentials: 'include' });
+      const tasksResponse = await fetch(BASE + 'tasks', { credentials: 'include' });
       if (!tasksResponse.ok) {
         throw new Error('Failed to fetch tasks');
       }
       const tasksData = await tasksResponse.json();
       
       // Load task lists
-      const listsResponse = await fetch('http://localhost:5000/tasklists', { credentials: 'include' });
+      const listsResponse = await fetch(BASE + 'tasklists', { credentials: 'include' });
       if (!listsResponse.ok) {
         throw new Error('Failed to fetch task lists');
       }
       const listsData = await listsResponse.json();
       
       // Load tags
-      const tagsResponse = await fetch('http://localhost:5000/tags', { credentials: 'include' });
+      const tagsResponse = await fetch(BASE + 'tags', { credentials: 'include' });
       if (!tagsResponse.ok) {
         throw new Error('Failed to fetch tags');
       }
@@ -227,9 +228,9 @@ function TaskManager({ onNavigateToAddTask, onNavigateToTaskDetail, onNavigateTo
         <button onClick={onNavigateToCreateTag} className="primary-btn">
           Create Tag
         </button>
-        {/* <button onClick={() => viewSetter("users")} className="primary-btn">
-          Account Page
-        </button> */}
+        <button onClick={onNavigateToManageTags} className="primary-btn">
+          Manage Tags
+        </button>
       </div>
 
       <h2>Your Tasks</h2>

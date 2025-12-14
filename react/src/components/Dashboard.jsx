@@ -116,12 +116,14 @@ export default function Dashboard({ taskSetter, viewSetter }) {
                         <Table hover striped className="tasks-table">
                             <thead>
                                 <tr>
-                                    <th className={list.id == -2 ? "overdue-header" : ""}>ID</th>
-                                    <th className={list.id == -2 ? "overdue-header" : ""}>Title</th>
-                                    <th className={list.id == -2 ? "overdue-header" : ""}>Task List</th>
-                                    <th className={list.id == -2 ? "overdue-header" : ""}>Status</th>
-                                    <th className={list.id == -2 ? "overdue-header" : ""}>Priority</th>
-                                    <th className={list.id == -2 ? "overdue-header" : ""}>Due Date</th>
+                                    <th>ID</th>
+                                    <th>Title</th>
+                                    <th>Status</th>
+                                    <th>Priority</th>
+                                    <th>Due By</th>
+                                    <th>Assigned  To</th>
+                                    <th>Created By</th>
+                                    <th>Created At</th>
                                 </tr>
                             </thead>
                             <tbody>
